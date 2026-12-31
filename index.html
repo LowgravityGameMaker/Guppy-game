@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>구피 도감 & 아쿠아 타이쿤</title>
-  <link rel="stylesheet" href="style.css?v=19" />
+  <link rel="stylesheet" href="style.css?v=20" />
 </head>
 <body>
   <!-- 시작 타이틀 화면 -->
   <div id="start-screen" class="screen">
     <div class="pixel-box title-box">
       <h1>GUPPY TYCOON</h1>
-      <p>구피를 키워 손님 주문을 납품하고 14종 도감을 완성하세요</p>
+      <p>구피와 체리새우를 키워 손님 주문을 납품하고 14종 도감을 완성하세요</p>
       <div style="display:flex; flex-direction:column; gap:8px;">
         <button id="btn-continue" class="pixel-btn primary hidden">CONTINUE</button>
         <button id="btn-start" class="pixel-btn">NEW GAME</button>
@@ -35,13 +35,14 @@
       <div class="status-group">
         <span id="stat-water" class="badge">수질:좋음</span>
         <span id="stat-moss" class="badge">이끼:없음</span>
-        <span id="stat-food" class="badge">사료:0/6</span>
+        <span id="stat-food-adult" class="badge">성체밥:0/6</span>
+        <span id="stat-food-baby" class="badge hidden">새끼밥:0/0</span>
+        <span id="stat-food-shrimp" class="badge hidden">새우밥:0/1</span>
         <span id="stat-rep" class="badge gold">★Lv.1 (0)</span>
-        <span id="stat-babybox" class="badge hidden">새끼장:보유</span>
-        <span id="stat-treat" class="badge gold hidden">특식효과</span>
+        <span id="stat-babybox" class="badge hidden">새끼장</span>
         <span id="stat-parasite" class="badge warn hidden">기생충</span>
         <span id="stat-overcrowd" class="badge warn hidden">과포화</span>
-        <span id="stat-count" class="badge">성체:2 새끼:0</span>
+        <span id="stat-count" class="badge">성체:2 새끼:0 새우:0</span>
         <span id="stat-gold" class="badge gold">10G</span>
       </div>
     </header>
@@ -59,13 +60,14 @@
       <button id="btn-water" class="pixel-btn">물 갈기 <small>(-5G)</small></button>
       <button id="btn-wall" class="pixel-btn">벽 닦기 <small>(-3G)</small></button>
       <button id="btn-clean-all" class="pixel-btn">전체청소 <small>(-15G)</small></button>
-      <button id="btn-feed" class="pixel-btn feed">밥 주기 <small>(-1G)</small></button>
+      <button id="btn-feed-adult" class="pixel-btn feed">성체 밥 <small>(-1G)</small></button>
+      <button id="btn-feed-baby" class="pixel-btn feed-baby">새끼 밥 <small>(-1G)</small></button>
       <button id="btn-order" class="pixel-btn primary">주문서 <small>(0/3)</small></button>
       <button id="btn-dex" class="pixel-btn dex">도감 <small>(1/14)</small></button>
+      <button id="btn-inv" class="pixel-btn inv">가방</button>
       <button id="btn-shop" class="pixel-btn shop">상점</button>
     </footer>
   </div>
-
   <!-- 손님 주문서 모달 -->
   <div id="order-modal" class="modal hidden">
     <div class="pixel-box modal-content wide">
@@ -89,6 +91,18 @@
     </div>
   </div>
 
+  <!-- 인벤토리(가방) 모달 -->
+  <div id="inv-modal" class="modal hidden">
+    <div class="pixel-box modal-content wide">
+      <div class="modal-header">
+        <h2>인벤토리 / 꾸미기</h2>
+        <button id="btn-close-inv" class="mini-btn">닫기</button>
+      </div>
+      <p class="sub-text">구매한 소모품을 사용하거나 장식(최대 2개)/바닥재(1개)를 배치하세요.</p>
+      <div id="inv-list" class="shop-list"></div>
+    </div>
+  </div>
+
   <!-- 상점 및 분양 모달 -->
   <div id="shop-modal" class="modal hidden">
     <div class="pixel-box modal-content wide">
@@ -96,7 +110,7 @@
         <h2>상점 / 분양 (<span id="shop-gold">10G</span>)</h2>
         <button id="btn-close-shop" class="mini-btn">닫기</button>
       </div>
-      <p class="sub-text">상점을 여는 동안 시간이 멈춥니다. (장식 2개 / 바닥재 1개)</p>
+      <p class="sub-text">구매한 아이템은 [가방]에 보관됩니다. (체리새우 최대 5마리)</p>
       <div id="shop-list" class="shop-list"></div>
     </div>
   </div>
@@ -120,11 +134,11 @@
     </div>
   </div>
 
-  <script src="sound.js?v=19"></script>
-  <script src="data.js?v=19"></script>
-  <script src="guppy.js?v=19"></script>
-  <script src="order.js?v=19"></script>
-  <script src="ui.js?v=19"></script>
-  <script src="main.js?v=19"></script>
+  <script src="sound.js?v=20"></script>
+  <script src="data.js?v=20"></script>
+  <script src="guppy.js?v=20"></script>
+  <script src="order.js?v=20"></script>
+  <script src="ui.js?v=20"></script>
+  <script src="main.js?v=20"></script>
 </body>
 </html>
