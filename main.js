@@ -789,6 +789,7 @@ function triggerNightPhase() {
   }
 
   const totalDead = eatenCount + envDeadCount;
+  state.gold += 10;
   saveGame();
 
   const reportEl = document.getElementById('night-report');
@@ -800,9 +801,11 @@ function triggerNightPhase() {
     <p>- 성체 밥: ${state.adultFoodToday}/${recAdult}숟갈 | 새끼 밥: ${state.babyFoodToday}/${recBaby}숟갈</p>
     <p>- 종합 점수: <strong>${score}점</strong></p>
     <p>- 생존 구피: <strong>${state.guppies.length}마리</strong> / 사망: <strong>${totalDead}마리</strong></p>
+    <p style="color:#ffd166;">- 일일 기본 지원금: <strong>+10G</strong></p>
     ${extraLines}
     ${tenDayBonusMsg}
   `;
+
   document.getElementById('night-modal').classList.remove('hidden');
 }
 
