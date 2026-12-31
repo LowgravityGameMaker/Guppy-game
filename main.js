@@ -6,7 +6,6 @@ const state = {
   day: 1,
   minutes: DAY_START_MIN,
   speed: 1,
-  prevSpeedBeforeModal: 1,
   gold: 10,
   reputation: 0,
   orders: [],
@@ -16,9 +15,11 @@ const state = {
   adultFoodToday: 0,
   babyFoodToday: 0,
   shrimpFedToday: false,
+  shrimpPellet: null,
   foods: [],
   bubbles: [],
   parasites: [],
+  tenDayScores: [],
   hasMultiTonic: false,
   waterLevel: 0,
   mossLevel: 0,
@@ -54,7 +55,8 @@ function saveGame() {
     reputation: state.reputation,
     orders: state.orders,
     inventory: state.inventory,
-    shrimpCount: state.shrimps.length,
+    shrimps: state.shrimps.map(s => ({ colorId: s.color.id })),
+    tenDayScores: state.tenDayScores,
     waterLevel: state.waterLevel,
     mossLevel: state.mossLevel,
     hasParasite: state.hasParasite,
@@ -88,6 +90,7 @@ function loadGame() {
     state.reputation = data.reputation || 0;
     state.orders = data.orders || [];
     state.inventory = data.inventory || {};
+    state.tenDayScores = data.tenDayScores || [];
     state.waterLevel = data.waterLevel || 0;
     state.mossLevel = data.mossLevel || 0;
     state.hasParasite = !!data.hasParasite;
@@ -106,11 +109,9 @@ function loadGame() {
       fish.ageDays = g.ageDays ?? (g.isBaby ? 0 : 2);
       return fish;
     });
-    state.shrimps = [];
-    const sCount = Math.min(5, data.shrimpCount || 0);
-    for (let i = 0; i < sCount; i++) {
-      state.shrimps.push(new CherryShrimp(canvas.width, canvas.height));
-    }
+    state.shrimps = (data.shrimps || []).slice(0, 5).map(s =>
+      new CherryShrimp(canvas.width, canvas.height, s.colorId)
+    );
     if (state.orders.length === 0) fillInitialOrders();
     syncParasiteVisuals();
     return state.guppies.length > 0;
@@ -237,6 +238,7 @@ document.getElementById('btn-start').addEventListener('click', () => {
   ];
   state.shrimps = [];
   state.inventory = {};
+  state.tenDayScores = [];
   state.orders = [];
   fillInitialOrders();
   lastTick = performance.now();
@@ -279,6 +281,27 @@ if (skipBtn) {
     triggerNightPhase();
   });
 }
+
+document.getElementById('btn-feed-shrimp').addEventListener('click', () => {
+  if (state.isCleaning || state.minutes >= DAY_END_MIN) return;
+  if (state.shrimps.length === 0 || state.shrimpFedToday) return;
+  if (state.gold < 2) {
+    setLog('골드가 부족합니다. (새우 밥 = 2G)');
+    return;
+  }
+  sound.playFeed();
+  state.gold -= 2;
+  state.shrimpFedToday = true;
+  state.shrimpPellet = {
+    x: 40 + Math.random() * (canvas.width - 80),
+    y: 16,
+    landed: false,
+    eatTimer: 20,
+    eaten: false
+  };
+  setLog('새우 밥 한 덩이를 뿌렸습니다! 체리새우들이 모여듭니다.');
+  updateUI();
+});
 
 document.getElementById('btn-feed-adult').addEventListener('click', () => {
   if (state.isCleaning || state.minutes >= DAY_END_MIN) return;
@@ -368,18 +391,6 @@ document.getElementById('btn-wall').addEventListener('click', () => {
   });
 });
 
-document.getElementById('btn-clean-all').addEventListener('click', () => {
-  startCleaning(120, 15, '전체청소', () => {
-    sound.playChime();
-    state.waterLevel = 0;
-    state.mossLevel = 0;
-    state.hasParasite = false;
-    syncParasiteVisuals();
-    setLog('전체청소 완료: 어항이 깨끗해졌습니다.');
-    saveGame();
-  });
-});
-
 let lastTick = performance.now();
 function gameLoop(now) {
   const dt = Math.min((now - lastTick) / 1000, 0.1);
@@ -414,6 +425,17 @@ function gameLoop(now) {
           }
         }
       }
+
+      if (state.shrimpPellet && !state.shrimpPellet.eaten && state.shrimpPellet.landed) {
+        const nibblingCount = state.shrimps.filter(s => s.isNibbling).length;
+        if (nibblingCount > 0) {
+          state.shrimpPellet.eatTimer -= diff;
+          if (state.shrimpPellet.eatTimer <= 0) {
+            state.shrimpPellet.eaten = true;
+            state.shrimpPellet = null;
+          }
+        }
+      }
       updateUI();
     }
 
@@ -443,7 +465,7 @@ function renderTank() {
   }
 
   state.equippedDecors.forEach((decorId, idx) => {
-    const baseX = idx === 0 ? 32 : canvas.width - 68;
+    const baseX = idx === 0 ? 32 : canvas.width - 66;
     const baseY = canvas.height - 14;
     drawDecorSprite(ctx, decorId, baseX, baseY);
   });
@@ -457,8 +479,29 @@ function renderTank() {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.fillRect(bx, by, BABY_BOX_RECT.w, BABY_BOX_RECT.h);
   }
+
+  if (state.shrimpPellet && !state.shrimpPellet.eaten) {
+    const p = state.shrimpPellet;
+    const floorY = canvas.height - 18;
+    if (!p.landed) {
+      if (state.speed > 0) p.y += 0.45 * state.speed;
+      if (p.y >= floorY) {
+        p.y = floorY;
+        p.landed = true;
+      }
+    } else {
+      p.y = floorY;
+    }
+    const px = Math.round(p.x);
+    const py = Math.round(p.y);
+    ctx.fillStyle = '#582f0e';
+    ctx.fillRect(px - 5, py, 10, 4);
+    ctx.fillStyle = '#936639';
+    ctx.fillRect(px - 4, py, 8, 2);
+  }
+
   state.shrimps.forEach(s => {
-    s.update(canvas.width, canvas.height, state.speed);
+    s.update(canvas.width, canvas.height, state.speed, state.shrimpPellet);
     s.draw(ctx);
   });
 
@@ -472,7 +515,6 @@ function renderTank() {
     );
     g.draw(ctx);
   });
-
   if (state.hasParasite) {
     syncParasiteVisuals();
     ctx.fillStyle = '#ff4d6d';
@@ -510,9 +552,6 @@ function renderTank() {
     if (f.targetType === 'baby') {
       ctx.fillStyle = '#ffd166';
       ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2);
-    } else if (f.targetType === 'shrimp') {
-      ctx.fillStyle = '#582f0e';
-      ctx.fillRect(Math.round(f.x), Math.round(f.y), 4, 3);
     } else {
       ctx.fillStyle = '#7f4f24';
       ctx.fillRect(Math.round(f.x), Math.round(f.y), 3, 3);
@@ -528,105 +567,81 @@ function renderTank() {
   }
 }
 
+// 심플하고 높이가 높은 장식품 9종
 function drawDecorSprite(ctx, id, x, y) {
   ctx.save();
-  if (id === 'fake_plant1' || id === 'fake_plant2') {
-    const isLush = id === 'fake_plant2';
-    ctx.fillStyle = '#6c757d';
-    ctx.fillRect(x - 4, y - 4, 16, 4);
-    ctx.fillStyle = isLush ? '#2d6a4f' : '#40916c';
-    ctx.fillRect(x + 2, y - 34, 4, 30);
-    ctx.fillRect(x - 4, y - 28, 6, 6);
-    ctx.fillRect(x + 6, y - 24, 6, 6);
-    ctx.fillRect(x - 6, y - 16, 8, 6);
-    ctx.fillRect(x + 6, y - 13, 7, 5);
-    ctx.fillStyle = '#74c69d';
-    ctx.fillRect(x + 3, y - 32, 2, 26);
-    ctx.fillRect(x - 3, y - 27, 4, 2);
-    ctx.fillRect(x + 7, y - 23, 4, 2);
-    if (isLush) {
-      ctx.fillStyle = '#52b788';
-      ctx.fillRect(x - 8, y - 22, 4, 20);
-      ctx.fillRect(x + 12, y - 20, 4, 18);
-    }
-  } else if (id === 'real_plant1' || id === 'real_plant2') {
-    const isRed = id === 'real_plant2';
-    ctx.fillStyle = isRed ? '#9b2226' : '#1b4332';
-    ctx.fillRect(x, y - 38, 3, 38);
-    ctx.fillRect(x + 10, y - 32, 3, 32);
-    ctx.fillStyle = isRed ? '#e63946' : '#2d6a4f';
-    ctx.fillRect(x - 6, y - 34, 8, 7);
-    ctx.fillRect(x + 3, y - 28, 9, 7);
-    ctx.fillRect(x - 7, y - 20, 9, 7);
-    ctx.fillRect(x + 8, y - 24, 9, 7);
-    ctx.fillRect(x + 4, y - 14, 8, 6);
-    ctx.fillStyle = isRed ? '#ff758f' : '#95d5b2';
-    ctx.fillRect(x - 4, y - 33, 5, 2);
-    ctx.fillRect(x + 5, y - 27, 5, 2);
-    ctx.fillRect(x + 10, y - 23, 5, 2);
-  } else if (id === 'fake_coral') {
-    ctx.fillStyle = '#c9184a';
-    ctx.fillRect(x + 2, y - 26, 12, 26);
-    ctx.fillRect(x - 6, y - 22, 8, 14);
-    ctx.fillRect(x + 14, y - 24, 8, 16);
-    ctx.fillStyle = '#ff4d6d';
-    ctx.fillRect(x + 4, y - 28, 8, 22);
-    ctx.fillRect(x - 5, y - 24, 6, 10);
-    ctx.fillRect(x + 15, y - 26, 6, 12);
-    ctx.fillStyle = '#ffb3c1';
-    ctx.fillRect(x + 5, y - 27, 2, 2);
-    ctx.fillRect(x - 4, y - 23, 2, 2);
-    ctx.fillRect(x + 16, y - 25, 2, 2);
-  } else if (id === 'sunken_ship') {
-    ctx.fillStyle = '#582f0e';
-    ctx.fillRect(x - 8, y - 16, 36, 16);
-    ctx.fillRect(x - 12, y - 20, 10, 6);
-    ctx.fillRect(x + 22, y - 22, 10, 8);
-    ctx.fillStyle = '#7f4f24';
-    ctx.fillRect(x - 6, y - 14, 32, 10);
-    ctx.fillStyle = '#ffd166';
-    ctx.fillRect(x - 2, y - 11, 3, 3);
-    ctx.fillRect(x + 6, y - 11, 3, 3);
-    ctx.fillRect(x + 14, y - 11, 3, 3);
-    ctx.fillStyle = '#ddb892';
-    ctx.fillRect(x + 8, y - 36, 3, 20);
-    ctx.fillStyle = '#f8f9fa';
-    ctx.fillRect(x + 11, y - 34, 11, 10);
-    ctx.fillStyle = '#e63946';
-    ctx.fillRect(x + 14, y - 31, 4, 4);
-  } else if (id === 'shell') {
-    ctx.fillStyle = '#fb6f92';
-    ctx.fillRect(x - 2, y - 14, 22, 14);
-    ctx.fillStyle = '#ffccd5';
-    ctx.fillRect(x, y - 12, 18, 10);
-    ctx.fillStyle = '#240046';
-    ctx.fillRect(x + 2, y - 8, 14, 4);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(x + 7, y - 9, 4, 4);
-  } else if (id === 'starfish') {
-    ctx.fillStyle = '#d00000';
-    ctx.fillRect(x + 6, y - 18, 6, 18);
-    ctx.fillRect(x, y - 13, 18, 6);
-    ctx.fillStyle = '#f77f00';
-    ctx.fillRect(x + 7, y - 17, 4, 16);
-    ctx.fillRect(x + 1, y - 12, 16, 4);
-    ctx.fillStyle = '#fcbf49';
-    ctx.fillRect(x + 8, y - 11, 2, 2);
-  } else {
-    ctx.fillStyle = '#495057';
-    ctx.fillRect(x - 2, y - 18, 24, 18);
-    ctx.fillRect(x + 4, y - 24, 14, 8);
-    ctx.fillStyle = '#6c757d';
-    ctx.fillRect(x, y - 16, 20, 14);
-    ctx.fillRect(x + 6, y - 22, 10, 6);
+  if (id === 'fake_plant1') {
+    ctx.fillStyle = '#40916c';
+    ctx.fillRect(x + 6, y - 54, 4, 54);
+    ctx.fillRect(x, y - 46, 6, 4);
+    ctx.fillRect(x + 10, y - 38, 6, 4);
+    ctx.fillRect(x, y - 28, 6, 4);
+    ctx.fillRect(x + 10, y - 20, 6, 4);
+  } else if (id === 'fake_plant2') {
+    ctx.fillStyle = '#2d6a4f';
+    ctx.fillRect(x + 2, y - 56, 4, 56);
+    ctx.fillRect(x + 12, y - 48, 4, 48);
     ctx.fillStyle = '#52b788';
-    ctx.fillRect(x + 5, y - 23, 10, 3);
-    ctx.fillRect(x + 1, y - 17, 6, 3);
+    ctx.fillRect(x - 2, y - 44, 12, 4);
+    ctx.fillRect(x + 8, y - 34, 12, 4);
+    ctx.fillRect(x - 2, y - 22, 12, 4);
+  } else if (id === 'real_plant1') {
+    ctx.fillStyle = '#1b4332';
+    ctx.fillRect(x + 7, y - 58, 3, 58);
+    ctx.fillStyle = '#40916c';
+    ctx.fillRect(x + 1, y - 56, 6, 10);
+    ctx.fillRect(x + 10, y - 48, 6, 10);
+    ctx.fillRect(x + 1, y - 36, 6, 10);
+    ctx.fillRect(x + 10, y - 26, 6, 10);
+  } else if (id === 'real_plant2') {
+    ctx.fillStyle = '#9b2226';
+    ctx.fillRect(x + 7, y - 58, 3, 58);
+    ctx.fillStyle = '#e63946';
+    ctx.fillRect(x + 1, y - 54, 6, 6);
+    ctx.fillRect(x + 10, y - 46, 6, 6);
+    ctx.fillRect(x + 1, y - 36, 6, 6);
+    ctx.fillRect(x + 10, y - 28, 6, 6);
+    ctx.fillRect(x + 1, y - 18, 6, 6);
+  } else if (id === 'fake_coral') {
+    ctx.fillStyle = '#ff4d6d';
+    ctx.fillRect(x + 6, y - 52, 6, 52);
+    ctx.fillRect(x, y - 42, 6, 6);
+    ctx.fillRect(x, y - 48, 4, 6);
+    ctx.fillRect(x + 12, y - 34, 6, 6);
+    ctx.fillRect(x + 14, y - 42, 4, 8);
+  } else if (id === 'sunken_ship') {
+    ctx.fillStyle = '#7f4f24';
+    ctx.fillRect(x - 4, y - 16, 30, 16);
+    ctx.fillStyle = '#ddb892';
+    ctx.fillRect(x + 9, y - 56, 3, 40);
+    ctx.fillStyle = '#f8f9fa';
+    ctx.fillRect(x + 12, y - 52, 14, 18);
+    ctx.fillStyle = '#e63946';
+    ctx.fillRect(x + 12, y - 56, 8, 4);
+  } else if (id === 'shell') {
+    ctx.fillStyle = '#ff8fa3';
+    ctx.fillRect(x, y - 42, 20, 42);
+    ctx.fillStyle = '#ffccd5';
+    ctx.fillRect(x + 3, y - 36, 14, 30);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 8, y - 22, 4, 4);
+  } else if (id === 'starfish') {
+    ctx.fillStyle = '#f77f00';
+    ctx.fillRect(x + 7, y - 50, 6, 50);
+    ctx.fillRect(x, y - 34, 20, 6);
+    ctx.fillStyle = '#fcbf49';
+    ctx.fillRect(x + 9, y - 32, 2, 2);
+  } else {
+    ctx.fillStyle = '#6c757d';
+    ctx.fillRect(x + 2, y - 54, 16, 54);
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(x + 5, y - 50, 4, 44);
   }
   ctx.restore();
 }
 function triggerNightPhase() {
   state.bubbles = [];
+  state.shrimpPellet = null;
 
   if (state.isCleaning) {
     state.isCleaning = false;
@@ -720,6 +735,22 @@ function triggerNightPhase() {
     state.guppies.pop();
   }
 
+  state.tenDayScores.push(score);
+  let tenDayBonusMsg = '';
+  if (state.day % 10 === 0 && state.tenDayScores.length > 0) {
+    const avg = Math.round(
+      state.tenDayScores.reduce((a, b) => a + b, 0) / state.tenDayScores.length
+    );
+    state.tenDayScores = [];
+    if (avg >= 80) {
+      const prize = avg >= 95 ? 300 : 150;
+      state.gold += prize;
+      tenDayBonusMsg = `<p style="color:#ffd166;">★ 10일 평균 ${avg}점! 우수 수족관 상금 +${prize}G 획득!</p>`;
+    } else {
+      tenDayBonusMsg = `<p>- 10일 평균 ${avg}점 (80점 이상 시 상금 지급)</p>`;
+    }
+  }
+
   const totalDead = eatenCount + envDeadCount;
   saveGame();
 
@@ -733,6 +764,7 @@ function triggerNightPhase() {
     <p>- 종합 점수: <strong>${score}점</strong></p>
     <p>- 생존 구피: <strong>${state.guppies.length}마리</strong> / 사망: <strong>${totalDead}마리</strong></p>
     ${extraLines}
+    ${tenDayBonusMsg}
   `;
   document.getElementById('night-modal').classList.remove('hidden');
 }
