@@ -366,4 +366,8 @@ html, body {
   font-size: 11px;
   flex-shrink: 0;
 }
+.pixel-btn.feed-shrimp {
+  background: #f4a261;
+  color: #0a0f18;
+}
 
