@@ -48,37 +48,42 @@ function setLog(msg) {
 }
 
 function saveGame() {
-  const payload = {
-    day: state.day,
-    minutes: state.minutes,
-    gold: state.gold,
-    reputation: state.reputation,
-    orders: state.orders,
-    inventory: state.inventory,
-    shrimps: state.shrimps.map(s => ({ colorId: s.color.id })),
-    tenDayScores: state.tenDayScores,
-    waterLevel: state.waterLevel,
-    mossLevel: state.mossLevel,
-    hasParasite: state.hasParasite,
-    cleanedToday: state.cleanedToday,
-    adultFoodToday: state.adultFoodToday,
-    babyFoodToday: state.babyFoodToday,
-    shrimpFedToday: state.shrimpFedToday,
-    hasMultiTonic: state.hasMultiTonic,
-    hasBabyBox: state.hasBabyBox,
-    equippedDecors: state.equippedDecors,
-    equippedSubstrate: state.equippedSubstrate,
-    unlockedDex: Array.from(state.unlockedDex),
-    dexCompletedRewarded: state.dexCompletedRewarded,
-    guppies: state.guppies.map(g => ({
-      speciesId: g.species.id,
-      isBaby: g.isBaby,
-      ageDays: g.ageDays
-    }))
-  };
-  localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  try {
+    const payload = {
+      day: state.day,
+      minutes: state.minutes,
+      gold: state.gold,
+      reputation: state.reputation,
+      orders: state.orders,
+      inventory: state.inventory,
+      shrimps: state.shrimps.map(s => ({
+        colorId: (s.color && s.color.id) ? s.color.id : (s.colorId || 'red')
+      })),
+      tenDayScores: state.tenDayScores,
+      waterLevel: state.waterLevel,
+      mossLevel: state.mossLevel,
+      hasParasite: state.hasParasite,
+      cleanedToday: state.cleanedToday,
+      adultFoodToday: state.adultFoodToday,
+      babyFoodToday: state.babyFoodToday,
+      shrimpFedToday: state.shrimpFedToday,
+      hasMultiTonic: state.hasMultiTonic,
+      hasBabyBox: state.hasBabyBox,
+      equippedDecors: state.equippedDecors,
+      equippedSubstrate: state.equippedSubstrate,
+      unlockedDex: Array.from(state.unlockedDex),
+      dexCompletedRewarded: state.dexCompletedRewarded,
+      guppies: state.guppies.map(g => ({
+        speciesId: (g.species && g.species.id) ? g.species.id : (g.speciesId || 'red_tail'),
+        isBaby: !!g.isBaby,
+        ageDays: g.ageDays ?? 0
+      }))
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  } catch (e) {
+    console.error('Save error:', e);
+  }
 }
-
 function loadGame() {
   const raw = localStorage.getItem(SAVE_KEY);
   if (!raw) return false;
@@ -88,108 +93,7 @@ function loadGame() {
     state.minutes = Math.max(DAY_START_MIN, data.minutes || DAY_START_MIN);
     state.gold = data.gold ?? 10;
     state.reputation = data.reputation || 0;
-    state.orders = data.orders || [];
-    state.inventory = data.inventory || {};
-    state.tenDayScores = data.tenDayScores || [];
-    state.waterLevel = data.waterLevel || 0;
-    state.mossLevel = data.mossLevel || 0;
-    state.hasParasite = !!data.hasParasite;
-    state.cleanedToday = !!data.cleanedToday;
-    state.adultFoodToday = data.adultFoodToday || 0;
-    state.babyFoodToday = data.babyFoodToday || 0;
-    state.shrimpFedToday = !!data.shrimpFedToday;
-    state.hasMultiTonic = !!data.hasMultiTonic;
-const SAVE_KEY = 'guppy_tank_save_v2';
-const DAY_START_MIN = 9 * 60;
-const DAY_END_MIN = 17 * 60;
-
-const state = {
-  day: 1,
-  minutes: DAY_START_MIN,
-  speed: 1,
-  gold: 10,
-  reputation: 0,
-  orders: [],
-  guppies: [],
-  shrimps: [],
-  inventory: {},
-  adultFoodToday: 0,
-  babyFoodToday: 0,
-  shrimpFedToday: false,
-  shrimpPellet: null,
-  foods: [],
-  bubbles: [],
-  parasites: [],
-  tenDayScores: [],
-  hasMultiTonic: false,
-  waterLevel: 0,
-  mossLevel: 0,
-  hasParasite: false,
-  cleanedToday: false,
-  isCleaning: false,
-  cleanTimer: 0,
-  cleanLabel: '',
-  hasBabyBox: false,
-  equippedDecors: [],
-  equippedSubstrate: null,
-  unlockedDex: new Set(['red_tail']),
-  dexCompletedRewarded: false,
-  lastPlayTime: 0
-};
-
-const canvas = document.getElementById('tank-canvas');
-const ctx = canvas.getContext('2d');
-const startScreen = document.getElementById('start-screen');
-const gameScreen = document.getElementById('game-screen');
-const logBar = document.getElementById('log-bar');
-const actionOverlay = document.getElementById('action-overlay');
-
-function setLog(msg) {
-  logBar.textContent = msg;
-}
-
-function saveGame() {
-  const payload = {
-    day: state.day,
-    minutes: state.minutes,
-    gold: state.gold,
-    reputation: state.reputation,
-    orders: state.orders,
-    inventory: state.inventory,
-    shrimps: state.shrimps.map(s => ({ colorId: s.color.id })),
-    tenDayScores: state.tenDayScores,
-    waterLevel: state.waterLevel,
-    mossLevel: state.mossLevel,
-    hasParasite: state.hasParasite,
-    cleanedToday: state.cleanedToday,
-    adultFoodToday: state.adultFoodToday,
-    babyFoodToday: state.babyFoodToday,
-    shrimpFedToday: state.shrimpFedToday,
-    hasMultiTonic: state.hasMultiTonic,
-    hasBabyBox: state.hasBabyBox,
-    equippedDecors: state.equippedDecors,
-    equippedSubstrate: state.equippedSubstrate,
-    unlockedDex: Array.from(state.unlockedDex),
-    dexCompletedRewarded: state.dexCompletedRewarded,
-    guppies: state.guppies.map(g => ({
-      speciesId: g.species.id,
-      isBaby: g.isBaby,
-      ageDays: g.ageDays
-    }))
-  };
-  localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-}
-
-function loadGame() {
-  const raw = localStorage.getItem(SAVE_KEY);
-  if (!raw) return false;
-  try {
-    const data = JSON.parse(raw);
-    state.day = data.day || 1;
-    state.minutes = Math.max(DAY_START_MIN, data.minutes || DAY_START_MIN);
-    state.gold = data.gold ?? 10;
-    state.reputation = data.reputation || 0;
-    state.orders = data.orders || [];
+    state.orders = Array.isArray(data.orders) ? data.orders : [];
     state.inventory = data.inventory || {};
     state.tenDayScores = data.tenDayScores || [];
     state.waterLevel = data.waterLevel || 0;
@@ -201,32 +105,37 @@ function loadGame() {
     state.shrimpFedToday = !!data.shrimpFedToday;
     state.hasMultiTonic = !!data.hasMultiTonic;
     state.hasBabyBox = !!data.hasBabyBox;
-    state.equippedDecors = data.equippedDecors || [];
+    state.equippedDecors = Array.isArray(data.equippedDecors) ? data.equippedDecors : [];
     state.equippedSubstrate = data.equippedSubstrate || null;
     state.unlockedDex = new Set(data.unlockedDex || ['red_tail']);
     state.dexCompletedRewarded = !!data.dexCompletedRewarded;
+
+    if (canvas.width === 0 || canvas.height === 0) {
+      canvas.width = 240;
+      canvas.height = 320;
+    }
+
     state.guppies = (data.guppies || []).map(g => {
-      const fish = new Guppy(g.speciesId, g.isBaby, canvas.width, canvas.height);
+      const fish = new Guppy(g.speciesId || 'red_tail', !!g.isBaby, canvas.width, canvas.height);
       fish.ageDays = g.ageDays ?? (g.isBaby ? 0 : 2);
       return fish;
     });
+
     state.shrimps = (data.shrimps || []).slice(0, 5).map(s =>
-      new CherryShrimp(canvas.width, canvas.height, s.colorId)
+      new CherryShrimp(canvas.width, canvas.height, s.colorId || 'red')
     );
-    if (state.orders.length === 0) fillInitialOrders();
+
+    if (state.orders.length === 0 && typeof fillInitialOrders === 'function') {
+      fillInitialOrders();
+    }
     syncParasiteVisuals();
     return state.guppies.length > 0;
   } catch (e) {
+    alert('불러오기 오류: ' + e.message);
     return false;
   }
 }
 
-    syncParasiteVisuals();
-    return state.guppies.length > 0;
-  } catch (e) {
-    return false;
-  }
-}
 function syncParasiteVisuals() {
   if (state.hasParasite) {
     if (state.parasites.length === 0) {
@@ -262,12 +171,14 @@ function resizeTankCanvas() {
   if (rect.width > 0 && rect.height > 0) {
     canvas.width = 240;
     canvas.height = Math.round(240 * (rect.height / rect.width));
-    ctx.imageSmoothingEnabled = false;
+  } else {
+    canvas.width = 240;
+    canvas.height = 320;
   }
+  ctx.imageSmoothingEnabled = false;
 }
 
 window.addEventListener('resize', resizeTankCanvas);
-
 document.getElementById('btn-sound').addEventListener('click', () => {
   const isMuted = sound.toggleMute();
   document.getElementById('btn-sound').textContent = isMuted ? '소리:끔' : '소리:켬';
@@ -321,6 +232,7 @@ document.getElementById('btn-continue').addEventListener('click', () => {
   startScreen.classList.add('hidden');
   gameScreen.classList.remove('hidden');
   resizeTankCanvas();
+
   if (loadGame()) {
     lastTick = performance.now();
     if (state.minutes >= DAY_END_MIN) {
@@ -331,8 +243,20 @@ document.getElementById('btn-continue').addEventListener('click', () => {
       updateUI();
     }
     requestAnimationFrame(gameLoop);
+  } else {
+    alert('저장 데이터를 불러오는 중 오류가 발생해 기본 어항으로 복구합니다.');
+    state.guppies = [
+      new Guppy('red_tail', false, canvas.width, canvas.height),
+      new Guppy('red_tail', false, canvas.width, canvas.height)
+    ];
+    if (typeof fillInitialOrders === 'function') fillInitialOrders();
+    saveGame();
+    lastTick = performance.now();
+    updateUI();
+    requestAnimationFrame(gameLoop);
   }
 });
+
 document.getElementById('btn-start').addEventListener('click', () => {
   sound.playChime();
   localStorage.removeItem(SAVE_KEY);
@@ -354,7 +278,6 @@ document.getElementById('btn-start').addEventListener('click', () => {
   updateUI();
   requestAnimationFrame(gameLoop);
 });
-
 document.getElementById('btn-restart').addEventListener('click', () => {
   localStorage.removeItem(SAVE_KEY);
   location.reload();
@@ -408,6 +331,7 @@ document.getElementById('btn-feed-shrimp').addEventListener('click', () => {
     eaten: false
   };
   setLog('새우 밥 한 덩이를 뿌렸습니다! 체리새우들이 모여듭니다.');
+  saveGame();
   updateUI();
 });
 
@@ -431,6 +355,7 @@ document.getElementById('btn-feed-adult').addEventListener('click', () => {
     });
   }
   setLog(`성체 밥 급여 완료 (오늘 ${state.adultFoodToday}숟갈)`);
+  saveGame();
   updateUI();
 });
 
@@ -457,6 +382,7 @@ document.getElementById('btn-feed-baby').addEventListener('click', () => {
     });
   }
   setLog(`새끼 밥 급여 완료 (오늘 ${state.babyFoodToday}숟갈)`);
+  saveGame();
   updateUI();
 });
 function startCleaning(durationMin, cost, label, callback) {
@@ -556,126 +482,131 @@ function gameLoop(now) {
   renderTank();
   requestAnimationFrame(gameLoop);
 }
-
 function renderTank() {
-  if (state.waterLevel === 0) ctx.fillStyle = '#48cae4';
-  else if (state.waterLevel === 1) ctx.fillStyle = '#64dfdf';
-  else ctx.fillStyle = '#8d99ae';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  try {
+    if (state.waterLevel === 0) ctx.fillStyle = '#48cae4';
+    else if (state.waterLevel === 1) ctx.fillStyle = '#64dfdf';
+    else ctx.fillStyle = '#8d99ae';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const subItem = SHOP_ITEMS.find(i => i.id === state.equippedSubstrate);
-  ctx.fillStyle = subItem ? subItem.color : '#e9c46a';
-  ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
-  for (let gx = 4; gx < canvas.width; gx += 12) {
-    ctx.fillRect(gx, canvas.height - 11, 3, 2);
-    ctx.fillRect(gx + 5, canvas.height - 6, 4, 2);
-  }
-
-  state.equippedDecors.forEach((decorId, idx) => {
-    const baseX = idx === 0 ? 32 : canvas.width - 66;
-    const baseY = canvas.height - 14;
-    drawDecorSprite(ctx, decorId, baseX, baseY);
-  });
-
-  if (state.hasBabyBox) {
-    const bx = canvas.width - BABY_BOX_RECT.w - 6;
-    const by = 6;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(bx, by, BABY_BOX_RECT.w, BABY_BOX_RECT.h);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-    ctx.fillRect(bx, by, BABY_BOX_RECT.w, BABY_BOX_RECT.h);
-  }
-
-  if (state.shrimpPellet && !state.shrimpPellet.eaten) {
-    const p = state.shrimpPellet;
-    const floorY = canvas.height - 18;
-    if (!p.landed) {
-      if (state.speed > 0) p.y += 0.45 * state.speed;
-      if (p.y >= floorY) {
-        p.y = floorY;
-        p.landed = true;
-      }
-    } else {
-      p.y = floorY;
+    const subItem = (typeof SHOP_ITEMS !== 'undefined' && Array.isArray(SHOP_ITEMS))
+      ? SHOP_ITEMS.find(i => i.id === state.equippedSubstrate)
+      : null;
+    ctx.fillStyle = subItem ? subItem.color : '#e9c46a';
+    ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+    for (let gx = 4; gx < canvas.width; gx += 12) {
+      ctx.fillRect(gx, canvas.height - 11, 3, 2);
+      ctx.fillRect(gx + 5, canvas.height - 6, 4, 2);
     }
-    const px = Math.round(p.x);
-    const py = Math.round(p.y);
-    ctx.fillStyle = '#582f0e';
-    ctx.fillRect(px - 5, py, 10, 4);
-    ctx.fillStyle = '#936639';
-    ctx.fillRect(px - 4, py, 8, 2);
-  }
 
-  state.shrimps.forEach(s => {
-    s.update(canvas.width, canvas.height, state.speed, state.shrimpPellet);
-    s.draw(ctx);
-  });
-
-  state.guppies.forEach(g => {
-    g.update(
-      canvas.width,
-      canvas.height,
-      state.speed,
-      state.foods,
-      state.hasBabyBox
-    );
-    g.draw(ctx);
-  });
-  if (state.hasParasite) {
-    syncParasiteVisuals();
-    ctx.fillStyle = '#ff4d6d';
-    state.parasites.forEach(p => {
-      if (state.speed > 0) p.phase += 0.15 * state.speed;
-      const px = Math.round(p.x + Math.sin(p.phase) * 3);
-      const py = Math.round(p.y + Math.cos(p.phase * 1.3) * 2);
-      ctx.fillRect(px, py, 2, 2);
-      ctx.fillRect(px + 2, py + 1, 2, 1);
+    (state.equippedDecors || []).forEach((decorId, idx) => {
+      const baseX = idx === 0 ? 32 : canvas.width - 66;
+      const baseY = canvas.height - 14;
+      drawDecorSprite(ctx, decorId, baseX, baseY);
     });
-  }
 
-  state.bubbles = state.bubbles.filter(b => b.y > 10);
-  state.bubbles.forEach(b => {
-    if (state.speed > 0) {
-      b.y -= 0.35 * state.speed;
-      b.wobble += 0.1 * state.speed;
-      b.x += Math.sin(b.wobble) * 0.25;
+    if (state.hasBabyBox) {
+      const bx = canvas.width - BABY_BOX_RECT.w - 6;
+      const by = 6;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, BABY_BOX_RECT.w, BABY_BOX_RECT.h);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.fillRect(bx, by, BABY_BOX_RECT.w, BABY_BOX_RECT.h);
     }
-    const bx = Math.round(b.x);
-    const by = Math.round(b.y);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(bx - 5, by - 5, 10, 10);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(bx - 3, by - 3, 2, 2);
-  });
 
-  state.foods = state.foods.filter(f => !f.eaten && f.y < canvas.height - 14);
-  state.foods.forEach(f => {
-    if (state.speed > 0) {
-      const fallSpeed = f.targetType === 'baby' ? 0.14 : 0.25;
-      f.y += fallSpeed * state.speed;
+    if (state.shrimpPellet && !state.shrimpPellet.eaten) {
+      const p = state.shrimpPellet;
+      const floorY = canvas.height - 18;
+      if (!p.landed) {
+        if (state.speed > 0) p.y += 0.45 * state.speed;
+        if (p.y >= floorY) {
+          p.y = floorY;
+          p.landed = true;
+        }
+      } else {
+        p.y = floorY;
+      }
+      const px = Math.round(p.x);
+      const py = Math.round(p.y);
+      ctx.fillStyle = '#582f0e';
+      ctx.fillRect(px - 5, py, 10, 4);
+      ctx.fillStyle = '#936639';
+      ctx.fillRect(px - 4, py, 8, 2);
     }
-    if (f.targetType === 'baby') {
-      ctx.fillStyle = '#ffd166';
-      ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2);
-    } else {
-      ctx.fillStyle = '#7f4f24';
-      ctx.fillRect(Math.round(f.x), Math.round(f.y), 3, 3);
-    }
-  });
 
-  if (state.mossLevel > 0) {
-    ctx.fillStyle = `rgba(45, 106, 79, ${state.mossLevel * 0.25})`;
-    const b = state.mossLevel * 4;
-    ctx.fillRect(0, 0, canvas.width, b);
-    ctx.fillRect(0, 0, b, canvas.height);
-    ctx.fillRect(canvas.width - b, 0, b, canvas.height);
+    state.shrimps.forEach(s => {
+      s.update(canvas.width, canvas.height, state.speed, state.shrimpPellet);
+      s.draw(ctx);
+    });
+
+    state.guppies.forEach(g => {
+      g.update(
+        canvas.width,
+        canvas.height,
+        state.speed,
+        state.foods,
+        state.hasBabyBox
+      );
+      g.draw(ctx);
+    });
+
+    if (state.hasParasite) {
+      syncParasiteVisuals();
+      ctx.fillStyle = '#ff4d6d';
+      state.parasites.forEach(p => {
+        if (state.speed > 0) p.phase += 0.15 * state.speed;
+        const px = Math.round(p.x + Math.sin(p.phase) * 3);
+        const py = Math.round(p.y + Math.cos(p.phase * 1.3) * 2);
+        ctx.fillRect(px, py, 2, 2);
+        ctx.fillRect(px + 2, py + 1, 2, 1);
+      });
+    }
+
+    state.bubbles = state.bubbles.filter(b => b.y > 10);
+    state.bubbles.forEach(b => {
+      if (state.speed > 0) {
+        b.y -= 0.35 * state.speed;
+        b.wobble += 0.1 * state.speed;
+        b.x += Math.sin(b.wobble) * 0.25;
+      }
+      const bx = Math.round(b.x);
+      const by = Math.round(b.y);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx - 5, by - 5, 10, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx - 3, by - 3, 2, 2);
+    });
+
+    state.foods = state.foods.filter(f => !f.eaten && f.y < canvas.height - 14);
+    state.foods.forEach(f => {
+      if (state.speed > 0) {
+        const fallSpeed = f.targetType === 'baby' ? 0.14 : 0.25;
+        f.y += fallSpeed * state.speed;
+      }
+      if (f.targetType === 'baby') {
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2);
+      } else {
+        ctx.fillStyle = '#7f4f24';
+        ctx.fillRect(Math.round(f.x), Math.round(f.y), 3, 3);
+      }
+    });
+
+    if (state.mossLevel > 0) {
+      ctx.fillStyle = `rgba(45, 106, 79, ${state.mossLevel * 0.25})`;
+      const b = state.mossLevel * 4;
+      ctx.fillRect(0, 0, canvas.width, b);
+      ctx.fillRect(0, 0, b, canvas.height);
+      ctx.fillRect(canvas.width - b, 0, b, canvas.height);
+    }
+  } catch (err) {
+    setLog('렌더링 오류: ' + err.message);
+    console.error(err);
   }
 }
-
-// 심플하고 높이가 높은 장식품 9종
 function drawDecorSprite(ctx, id, x, y) {
   ctx.save();
   if (id === 'fake_plant1') {
@@ -747,10 +678,8 @@ function drawDecorSprite(ctx, id, x, y) {
   }
   ctx.restore();
 }
-function triggerNightPhase() {
-  state.bubbles = [];
-  state.shrimpPellet = null;
 
+function triggerNightPhase() {
   if (state.isCleaning) {
     state.isCleaning = false;
     state.cleanTimer = 0;
@@ -984,3 +913,12 @@ function pickOffspringSpecies(adults) {
   const normalPool = GUPPY_SPECIES.filter(s => s.rarity === 'normal');
   return normalPool[Math.floor(Math.random() * normalPool.length)];
 }
+
+window.addEventListener('pagehide', () => {
+  if (state.guppies.length > 0) saveGame();
+});
+document.addEventListener('visibilitychange', () => {
+if (document.visibilityState === 'hidden' && state.guppies.length > 0) {
+saveGame();
+}
+});
