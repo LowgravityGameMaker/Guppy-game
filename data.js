@@ -18,25 +18,27 @@ const GUPPY_SPECIES = [
 ];
 
 const SHOP_ITEMS = [
-  // 필수품
-  { id: 'special_treat', name: '특별 간식', price: 30, category: 'supply', desc: '희귀종 탄생 확률 대폭 상승(1일)' },
-  { id: 'multi_birth_tonic', name: '다산 영양제', price: 40, category: 'supply', desc: '다음 날 새끼를 2~3마리 낳을 확률 상승(1일)' },
-  { id: 'baby_box', name: '새끼장', price: 100, category: 'supply', desc: '새끼 구피 보호(영구)' },
-  { id: 'anti_parasite', name: '기생충 제거제', price: 70, category: 'supply', desc: '기생충 즉시 제거' },
-  { id: 'anti_moss', name: '이끼 제거제', price: 50, category: 'supply', desc: '이끼 즉시 제거' },
-  // 장식품 (최대 2개 적용)
+  // 생물 및 영구 시설 (즉시 적용)
+  { id: 'cherry_shrimp', name: '체리새우', price: 40, category: 'creature', desc: '이끼가 중간 이상일 때 확률로 청소 (최대 5마리)' },
+  { id: 'baby_box', name: '새끼장', price: 100, category: 'facility', desc: '새끼 구피 보호 및 성체 진입 차단 (영구)' },
+  // 소모품 (구매 시 인벤토리 보관)
+  { id: 'shrimp_food', name: '새우 밥', price: 10, category: 'supply', desc: '새우 1~5마리 기준 하루 1개 급여 필요' },
+  { id: 'multi_birth_tonic', name: '다산 영양제', price: 40, category: 'supply', desc: '사용 시 다음 날 새끼 2~3마리 확률 상승' },
+  { id: 'anti_parasite', name: '기생충 제거제', price: 70, category: 'supply', desc: '가방에서 사용 시 기생충 즉시 제거' },
+  { id: 'anti_moss', name: '이끼 제거제', price: 50, category: 'supply', desc: '가방에서 사용 시 이끼 즉시 제거' },
+  // 장식품 (구매 시 인벤토리 보관, 최대 2개 배치)
   { id: 'fake_plant1', name: '인공수초', price: 50, category: 'decor', score: 3 },
-  { id: 'fake_plant2', name: '인공수초2', price: 50, category: 'decor', score: 3 },
-  { id: 'fake_coral', name: '인공산호', price: 70, category: 'decor', score: 4 },
-  { id: 'shell', name: '조개 장식', price: 50, category: 'decor', score: 3 },
-  { id: 'starfish', name: '불가사리 장식', price: 70, category: 'decor', score: 4 },
-  { id: 'rock', name: '돌 장식', price: 100, category: 'decor', score: 6 },
-  { id: 'sunken_ship', name: '침몰한 배 장식', price: 150, category: 'decor', score: 10 },
-  { id: 'real_plant1', name: '수초', price: 200, category: 'decor', score: 12 },
-  { id: 'real_plant2', name: '수초2', price: 200, category: 'decor', score: 12 },
-  // 바닥재 (최대 1개 적용)
-  { id: 'sand_dark', name: '어두운 색 바닥재', price: 100, category: 'substrate', color: '#4a4e69', score: 5 },
-  { id: 'sand_light', name: '밝은 색 바닥재', price: 100, category: 'substrate', color: '#f4e285', score: 5 },
+  { id: 'fake_plant2', name: '풍성한 인공수초', price: 50, category: 'decor', score: 3 },
+  { id: 'fake_coral', name: '붉은 산호초', price: 70, category: 'decor', score: 4 },
+  { id: 'shell', name: '진주 조개', price: 50, category: 'decor', score: 3 },
+  { id: 'starfish', name: '황금 불가사리', price: 70, category: 'decor', score: 4 },
+  { id: 'rock', name: '이끼 바위탑', price: 100, category: 'decor', score: 6 },
+  { id: 'sunken_ship', name: '침몰한 해적선', price: 150, category: 'decor', score: 10 },
+  { id: 'real_plant1', name: '생수초 아누비아스', price: 200, category: 'decor', score: 12 },
+  { id: 'real_plant2', name: '붉은 로탈라 수초', price: 200, category: 'decor', score: 12 },
+  // 바닥재 (구매 시 인벤토리 보관, 1개 배치)
+  { id: 'sand_dark', name: '어두운 흑사 바닥재', price: 100, category: 'substrate', color: '#4a4e69', score: 5 },
+  { id: 'sand_light', name: '밝은 금사 바닥재', price: 100, category: 'substrate', color: '#f4e285', score: 5 },
   { id: 'pebble_clear', name: '투명 조약돌 바닥재', price: 200, category: 'substrate', color: '#a8dadc', score: 10 }
 ];
 
