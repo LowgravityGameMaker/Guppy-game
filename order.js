@@ -55,8 +55,6 @@ function fillInitialOrders() {
 
 document.getElementById('btn-order').addEventListener('click', () => {
   sound.playPop();
-  state.prevSpeedBeforeModal = state.speed;
-  state.speed = 0;
   renderOrderModal();
   document.getElementById('order-modal').classList.remove('hidden');
 });
@@ -64,8 +62,6 @@ document.getElementById('btn-order').addEventListener('click', () => {
 document.getElementById('btn-close-order').addEventListener('click', () => {
   sound.playPop();
   document.getElementById('order-modal').classList.add('hidden');
-  state.speed = state.prevSpeedBeforeModal ?? 1;
-  document.getElementById('btn-pause').textContent = state.speed === 0 ? '재생' : '정지';
   updateUI();
 });
 
