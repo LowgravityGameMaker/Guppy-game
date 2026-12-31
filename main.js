@@ -99,6 +99,107 @@ function loadGame() {
     state.babyFoodToday = data.babyFoodToday || 0;
     state.shrimpFedToday = !!data.shrimpFedToday;
     state.hasMultiTonic = !!data.hasMultiTonic;
+const SAVE_KEY = 'guppy_tank_save_v2';
+const DAY_START_MIN = 9 * 60;
+const DAY_END_MIN = 17 * 60;
+
+const state = {
+  day: 1,
+  minutes: DAY_START_MIN,
+  speed: 1,
+  gold: 10,
+  reputation: 0,
+  orders: [],
+  guppies: [],
+  shrimps: [],
+  inventory: {},
+  adultFoodToday: 0,
+  babyFoodToday: 0,
+  shrimpFedToday: false,
+  shrimpPellet: null,
+  foods: [],
+  bubbles: [],
+  parasites: [],
+  tenDayScores: [],
+  hasMultiTonic: false,
+  waterLevel: 0,
+  mossLevel: 0,
+  hasParasite: false,
+  cleanedToday: false,
+  isCleaning: false,
+  cleanTimer: 0,
+  cleanLabel: '',
+  hasBabyBox: false,
+  equippedDecors: [],
+  equippedSubstrate: null,
+  unlockedDex: new Set(['red_tail']),
+  dexCompletedRewarded: false,
+  lastPlayTime: 0
+};
+
+const canvas = document.getElementById('tank-canvas');
+const ctx = canvas.getContext('2d');
+const startScreen = document.getElementById('start-screen');
+const gameScreen = document.getElementById('game-screen');
+const logBar = document.getElementById('log-bar');
+const actionOverlay = document.getElementById('action-overlay');
+
+function setLog(msg) {
+  logBar.textContent = msg;
+}
+
+function saveGame() {
+  const payload = {
+    day: state.day,
+    minutes: state.minutes,
+    gold: state.gold,
+    reputation: state.reputation,
+    orders: state.orders,
+    inventory: state.inventory,
+    shrimps: state.shrimps.map(s => ({ colorId: s.color.id })),
+    tenDayScores: state.tenDayScores,
+    waterLevel: state.waterLevel,
+    mossLevel: state.mossLevel,
+    hasParasite: state.hasParasite,
+    cleanedToday: state.cleanedToday,
+    adultFoodToday: state.adultFoodToday,
+    babyFoodToday: state.babyFoodToday,
+    shrimpFedToday: state.shrimpFedToday,
+    hasMultiTonic: state.hasMultiTonic,
+    hasBabyBox: state.hasBabyBox,
+    equippedDecors: state.equippedDecors,
+    equippedSubstrate: state.equippedSubstrate,
+    unlockedDex: Array.from(state.unlockedDex),
+    dexCompletedRewarded: state.dexCompletedRewarded,
+    guppies: state.guppies.map(g => ({
+      speciesId: g.species.id,
+      isBaby: g.isBaby,
+      ageDays: g.ageDays
+    }))
+  };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+}
+
+function loadGame() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) return false;
+  try {
+    const data = JSON.parse(raw);
+    state.day = data.day || 1;
+    state.minutes = Math.max(DAY_START_MIN, data.minutes || DAY_START_MIN);
+    state.gold = data.gold ?? 10;
+    state.reputation = data.reputation || 0;
+    state.orders = data.orders || [];
+    state.inventory = data.inventory || {};
+    state.tenDayScores = data.tenDayScores || [];
+    state.waterLevel = data.waterLevel || 0;
+    state.mossLevel = data.mossLevel || 0;
+    state.hasParasite = !!data.hasParasite;
+    state.cleanedToday = !!data.cleanedToday;
+    state.adultFoodToday = data.adultFoodToday || 0;
+    state.babyFoodToday = data.babyFoodToday || 0;
+    state.shrimpFedToday = !!data.shrimpFedToday;
+    state.hasMultiTonic = !!data.hasMultiTonic;
     state.hasBabyBox = !!data.hasBabyBox;
     state.equippedDecors = data.equippedDecors || [];
     state.equippedSubstrate = data.equippedSubstrate || null;
@@ -113,6 +214,13 @@ function loadGame() {
       new CherryShrimp(canvas.width, canvas.height, s.colorId)
     );
     if (state.orders.length === 0) fillInitialOrders();
+    syncParasiteVisuals();
+    return state.guppies.length > 0;
+  } catch (e) {
+    return false;
+  }
+}
+
     syncParasiteVisuals();
     return state.guppies.length > 0;
   } catch (e) {
