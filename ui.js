@@ -1,5 +1,7 @@
 document.getElementById('btn-dex').addEventListener('click', () => {
   sound.playPop();
+  state.prevSpeedBeforeModal = state.speed;
+  state.speed = 0;
   renderDexModal();
   document.getElementById('dex-modal').classList.remove('hidden');
 });
@@ -7,6 +9,9 @@ document.getElementById('btn-dex').addEventListener('click', () => {
 document.getElementById('btn-close-dex').addEventListener('click', () => {
   sound.playPop();
   document.getElementById('dex-modal').classList.add('hidden');
+  state.speed = state.prevSpeedBeforeModal ?? 1;
+  document.getElementById('btn-pause').textContent = state.speed === 0 ? '재생' : '정지';
+  updateUI();
 });
 
 function renderDexModal() {
@@ -24,7 +29,9 @@ function renderDexModal() {
     const miniCanvas = document.createElement('canvas');
     miniCanvas.width = 64;
     miniCanvas.height = 36;
+    miniCanvas.style.imageRendering = 'pixelated';
     const mCtx = miniCanvas.getContext('2d');
+    mCtx.imageSmoothingEnabled = false;
     drawGuppySprite(mCtx, sp, 34, 18, 1, 1.3, 0, false, !unlocked);
 
     const tag = document.createElement('span');
@@ -43,7 +50,7 @@ function renderDexModal() {
 
 document.getElementById('btn-shop').addEventListener('click', () => {
   sound.playPop();
-  state.prevSpeedBeforeShop = state.speed;
+  state.prevSpeedBeforeModal = state.speed;
   state.speed = 0;
   renderShopModal();
   document.getElementById('shop-modal').classList.remove('hidden');
@@ -52,9 +59,10 @@ document.getElementById('btn-shop').addEventListener('click', () => {
 document.getElementById('btn-close-shop').addEventListener('click', () => {
   sound.playPop();
   document.getElementById('shop-modal').classList.add('hidden');
-  state.speed = state.prevSpeedBeforeShop ?? 1;
+  state.speed = state.prevSpeedBeforeModal ?? 1;
   const pauseBtn = document.getElementById('btn-pause');
   pauseBtn.textContent = state.speed === 0 ? '재생' : '정지';
+  updateUI();
 });
 
 function renderShopModal() {
@@ -91,7 +99,6 @@ function renderShopModal() {
     row.appendChild(btn);
     list.appendChild(row);
   });
-
   const categories = [
     { key: 'supply', title: '필수품 (새끼장 외 일회용)' },
     { key: 'decor', title: `장식품 (${state.equippedDecors.length}/2개)` },
@@ -194,6 +201,7 @@ function buyItem(item) {
       sound.playCoin();
       state.gold -= item.price;
       state.hasParasite = false;
+      syncParasiteVisuals();
       setLog('기생충 제거제를 사용했습니다.');
     } else if (item.id === 'anti_moss') {
       sound.playCoin();
@@ -266,5 +274,5 @@ function updateUI() {
   document.getElementById('btn-water').disabled = disableClean;
   document.getElementById('btn-wall').disabled = disableClean;
   document.getElementById('btn-clean-all').disabled = disableClean;
-  document.getElementById('btn-feed').disabled = state.isCleaning;
+  document.getElementById('btn-feed').disabled = state.isCleaning || state.minutes >= DAY_END_MIN;
 }
