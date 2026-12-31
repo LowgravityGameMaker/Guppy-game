@@ -164,55 +164,76 @@ class Guppy {
 }
 
 class CherryShrimp {
-  constructor(canvasWidth = 240, canvasHeight = 260) {
+  constructor(canvasWidth = 240, canvasHeight = 260, colorId = null) {
+    const picked = colorId
+      ? SHRIMP_COLORS.find(c => c.id === colorId)
+      : SHRIMP_COLORS[Math.floor(Math.random() * SHRIMP_COLORS.length)];
+    this.color = picked || SHRIMP_COLORS[0];
     this.x = 20 + Math.random() * (canvasWidth - 40);
     this.y = canvasHeight - 17;
     this.vx = (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.15);
     this.dir = this.vx >= 0 ? 1 : -1;
     this.legTimer = Math.random() * 50;
+    this.isNibbling = false;
   }
 
-  update(canvasWidth, canvasHeight, speedMultiplier) {
+  update(canvasWidth, canvasHeight, speedMultiplier, shrimpPellet) {
     this.y = canvasHeight - 17;
+    this.isNibbling = false;
     if (speedMultiplier === 0) return;
 
     this.legTimer += 0.25 * speedMultiplier;
-    this.x += this.vx * speedMultiplier;
 
-    if (Math.random() < 0.008 * speedMultiplier) {
-      this.vx = (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.15);
+    // 새우 밥 한 덩이가 있을 때 다가가서 갉아먹기
+    if (shrimpPellet && !shrimpPellet.eaten) {
+      const dx = shrimpPellet.x - this.x;
+      if (Math.abs(dx) > 7) {
+        this.vx = Math.sign(dx) * 0.45;
+        this.x += this.vx * speedMultiplier;
+      } else {
+        this.dir = dx >= 0 ? 1 : -1;
+        this.isNibbling = true;
+        this.legTimer += 0.5 * speedMultiplier;
+      }
+    } else {
+      this.x += this.vx * speedMultiplier;
+      if (Math.random() < 0.008 * speedMultiplier) {
+        this.vx = (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.15);
+      }
     }
 
     if (this.x < 14) { this.x = 14; this.vx = Math.abs(this.vx); }
     if (this.x > canvasWidth - 14) { this.x = canvasWidth - 14; this.vx = -Math.abs(this.vx); }
-    this.dir = this.vx >= 0 ? 1 : -1;
+    if (!this.isNibbling) {
+      this.dir = this.vx >= 0 ? 1 : -1;
+    }
   }
 
   draw(ctx) {
     ctx.save();
-    ctx.translate(Math.round(this.x), Math.round(this.y));
+    const bobY = this.isNibbling && Math.sin(this.legTimer * 2) > 0 ? 1 : 0;
+    ctx.translate(Math.round(this.x), Math.round(this.y + bobY));
     ctx.scale(this.dir, 1);
 
     const step = Math.sin(this.legTimer) > 0 ? 1 : 0;
-    // 꼬리
-    ctx.fillStyle = '#d90429';
+    ctx.fillStyle = this.color.dark;
     ctx.fillRect(-7, -2, 2, 3);
-    // 몸통
-    ctx.fillStyle = '#ef233c';
+
+    ctx.fillStyle = this.color.main;
     ctx.fillRect(-5, -3, 7, 3);
-    ctx.fillStyle = '#ff758f';
+    ctx.fillStyle = this.color.light;
     ctx.fillRect(-3, -3, 3, 1);
-    // 머리 및 더듬이
-    ctx.fillStyle = '#d90429';
+
+    ctx.fillStyle = this.color.dark;
     ctx.fillRect(2, -2, 3, 2);
-    ctx.fillStyle = '#ffccd5';
+    ctx.fillStyle = this.color.light;
     ctx.fillRect(5, -3, 3, 1);
     ctx.fillRect(5, -1, 2, 1);
-    // 눈
+
     ctx.fillStyle = '#000000';
     ctx.fillRect(3, -2, 1, 1);
-    // 다리
-    ctx.fillStyle = '#ffb3c1';
+
+    ctx.fillStyle = this.color.light;
     ctx.fillRect(-3 + step, 0, 1, 2);
     ctx.fillRect(0 - step, 0, 1, 2);
     ctx.fillRect(2 + step, 0, 1, 2);
