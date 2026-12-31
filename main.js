@@ -6,7 +6,7 @@ const state = {
   day: 1,
   minutes: DAY_START_MIN,
   speed: 1,
-  prevSpeedBeforeShop: 1,
+  prevSpeedBeforeModal: 1,
   gold: 10,
   reputation: 0,
   orders: [],
@@ -14,6 +14,7 @@ const state = {
   foodGivenToday: 0,
   foods: [],
   bubbles: [],
+  parasites: [],
   hasSpecialTreat: false,
   hasMultiTonic: false,
   waterLevel: 0,
@@ -22,6 +23,7 @@ const state = {
   cleanedToday: false,
   isCleaning: false,
   cleanTimer: 0,
+  cleanLabel: '',
   hasBabyBox: false,
   equippedDecors: [],
   equippedSubstrate: null,
@@ -97,9 +99,26 @@ function loadGame() {
       return fish;
     });
     if (state.orders.length === 0) fillInitialOrders();
+    syncParasiteVisuals();
     return state.guppies.length > 0;
   } catch (e) {
     return false;
+  }
+}
+
+function syncParasiteVisuals() {
+  if (state.hasParasite) {
+    if (state.parasites.length === 0) {
+      for (let i = 0; i < 8; i++) {
+        state.parasites.push({
+          x: 20 + Math.random() * (canvas.width - 40),
+          y: 20 + Math.random() * (canvas.height - 40),
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+  } else {
+    state.parasites = [];
   }
 }
 
@@ -122,6 +141,7 @@ function resizeTankCanvas() {
   if (rect.width > 0 && rect.height > 0) {
     canvas.width = 240;
     canvas.height = Math.round(240 * (rect.height / rect.width));
+    ctx.imageSmoothingEnabled = false;
   }
 }
 
@@ -180,8 +200,14 @@ document.getElementById('btn-continue').addEventListener('click', () => {
   gameScreen.classList.remove('hidden');
   resizeTankCanvas();
   if (loadGame()) {
-    setLog(`${state.day}일차 어항을 불러왔습니다.`);
-    updateUI();
+    lastTick = performance.now();
+    if (state.minutes >= DAY_END_MIN) {
+      updateUI();
+      triggerNightPhase();
+    } else {
+      setLog(`${state.day}일차 어항을 불러왔습니다.`);
+      updateUI();
+    }
     requestAnimationFrame(gameLoop);
   }
 });
@@ -199,6 +225,7 @@ document.getElementById('btn-start').addEventListener('click', () => {
   ];
   state.orders = [];
   fillInitialOrders();
+  lastTick = performance.now();
   saveGame();
   updateUI();
   requestAnimationFrame(gameLoop);
@@ -212,8 +239,7 @@ document.getElementById('btn-restart').addEventListener('click', () => {
 document.getElementById('btn-pause').addEventListener('click', () => {
   sound.playPop();
   state.speed = state.speed === 0 ? 1 : 0;
-  const pauseBtn = document.getElementById('btn-pause');
-  pauseBtn.textContent = state.speed === 0 ? '재생' : '정지';
+  document.getElementById('btn-pause').textContent = state.speed === 0 ? '재생' : '정지';
 });
 
 document.getElementById('btn-speed').addEventListener('click', () => {
@@ -241,7 +267,7 @@ if (skipBtn) {
 }
 
 document.getElementById('btn-feed').addEventListener('click', () => {
-  if (state.isCleaning) return;
+  if (state.isCleaning || state.minutes >= DAY_END_MIN) return;
   if (state.gold < 1) {
     setLog('골드가 부족합니다. (1숟갈 = 1G)');
     return;
@@ -260,23 +286,25 @@ document.getElementById('btn-feed').addEventListener('click', () => {
   setLog(`사료 급여 완료 (오늘 ${state.foodGivenToday}숟갈)`);
   updateUI();
 });
-
 function startCleaning(durationMin, cost, label, callback) {
-  if (state.cleanedToday || state.isCleaning) return;
+  if (state.cleanedToday || state.isCleaning || state.minutes >= DAY_END_MIN) return;
   if (state.gold < cost) {
     setLog(`골드가 부족합니다! (${label}: ${cost}G 필요)`);
     return;
   }
   sound.playPop();
   state.gold -= cost;
-  state.cleanedToday = true;
   state.isCleaning = true;
   state.cleanTimer = durationMin;
+  state.cleanLabel = label;
   actionOverlay.textContent = `${label} 중 (${durationMin}분)`;
   actionOverlay.classList.remove('hidden');
   setLog(`${label} 시작 (-${cost}G 차감)`);
-  state.onCleanFinish = callback;
-  saveGame();
+  state.onCleanFinish = () => {
+    state.cleanedToday = true;
+    callback();
+    updateUI();
+  };
   updateUI();
 }
 
@@ -304,6 +332,7 @@ document.getElementById('btn-clean-all').addEventListener('click', () => {
     state.waterLevel = 0;
     state.mossLevel = 0;
     state.hasParasite = false;
+    syncParasiteVisuals();
     setLog('전체청소 완료: 어항이 깨끗해졌습니다.');
     saveGame();
   });
@@ -332,11 +361,15 @@ function gameLoop(now) {
     if (currMin > prevMin) {
       const diff = currMin - prevMin;
       if (state.isCleaning) {
-        state.cleanTimer -= diff;
+        state.cleanTimer = Math.max(0, state.cleanTimer - diff);
+        actionOverlay.textContent = `${state.cleanLabel} 중 (${state.cleanTimer}분)`;
         if (state.cleanTimer <= 0) {
           state.isCleaning = false;
           actionOverlay.classList.add('hidden');
-          if (state.onCleanFinish) state.onCleanFinish();
+          if (state.onCleanFinish) {
+            state.onCleanFinish();
+            state.onCleanFinish = null;
+          }
         }
       }
       updateUI();
@@ -386,6 +419,18 @@ function renderTank() {
     g.draw(ctx);
   });
 
+  if (state.hasParasite) {
+    syncParasiteVisuals();
+    ctx.fillStyle = '#ff4d6d';
+    state.parasites.forEach(p => {
+      if (state.speed > 0) p.phase += 0.15 * state.speed;
+      const px = Math.round(p.x + Math.sin(p.phase) * 3);
+      const py = Math.round(p.y + Math.cos(p.phase * 1.3) * 2);
+      ctx.fillRect(px, py, 2, 2);
+      ctx.fillRect(px + 2, py + 1, 2, 1);
+    });
+  }
+
   state.bubbles = state.bubbles.filter(b => b.y > 10);
   state.bubbles.forEach(b => {
     if (state.speed > 0) {
@@ -418,7 +463,6 @@ function renderTank() {
     ctx.fillRect(canvas.width - b, 0, b, canvas.height);
   }
 }
-
 function drawDecorSprite(ctx, id, x, y) {
   ctx.save();
   if (id.includes('plant')) {
@@ -618,6 +662,7 @@ document.getElementById('btn-next-day').addEventListener('click', () => {
   if (Math.random() < 0.35) state.waterLevel = Math.min(2, state.waterLevel + 1);
   if (!state.hasParasite && state.waterLevel === 2 && Math.random() < 0.3) {
     state.hasParasite = true;
+    syncParasiteVisuals();
   }
 
   const orderMsg = expiredCount > 0 ? ` (만료 주문 ${expiredCount}건 교체)` : '';
@@ -641,3 +686,4 @@ function pickOffspringSpecies(adults, boostRare = false) {
   const normalPool = GUPPY_SPECIES.filter(s => s.rarity === 'normal');
   return normalPool[Math.floor(Math.random() * normalPool.length)];
 }
+
