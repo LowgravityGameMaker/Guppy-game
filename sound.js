@@ -32,7 +32,6 @@ const sound = {
     }
   },
 
-  // 1. 뽀글 (공기방울, 구피 터치)
   playPop() {
     this.runWithAudio(() => {
       const now = this.ctx.currentTime;
@@ -54,7 +53,6 @@ const sound = {
     });
   },
 
-  // 2. 사르르 (밥 주기, 간식 급여)
   playFeed() {
     this.runWithAudio(() => {
       const now = this.ctx.currentTime;
@@ -75,7 +73,6 @@ const sound = {
     });
   },
 
-  // 3. 짤랑 (골드 획득, 상점 구매/분양)
   playCoin() {
     this.runWithAudio(() => {
       const now = this.ctx.currentTime;
@@ -99,7 +96,6 @@ const sound = {
     });
   },
 
-  // 4. 맑은 종소리 (청소 완료, 신종 탄생)
   playChime() {
     this.runWithAudio(() => {
       const now = this.ctx.currentTime;
@@ -124,6 +120,5 @@ const sound = {
   }
 };
 
-// 화면 첫 터치 시 모바일 오디오 장치 즉시 잠금 해제
 window.addEventListener('pointerdown', () => sound.unlock(), { once: true });
 window.addEventListener('touchstart', () => sound.unlock(), { once: true });
