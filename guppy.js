@@ -10,7 +10,7 @@ class Guppy {
     this.dir = this.vx >= 0 ? 1 : -1;
     this.swimTimer = Math.random() * 100;
     this.eatAnimTimer = 0;
-    this.playAnimTimer = 0; // 터치해서 놀아줄 때 하트 연출
+    this.playAnimTimer = 0;
   }
 
   playWith() {
@@ -104,7 +104,6 @@ class Guppy {
       false
     );
 
-    // 터치해서 놀아줄 때 머리 위 도트 하트 표시
     if (this.playAnimTimer > 0) {
       const hx = Math.round(this.x) - 4;
       const hy = Math.round(this.y) - 16 - Math.floor((35 - this.playAnimTimer) * 0.2);
