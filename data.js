@@ -17,9 +17,17 @@ const GUPPY_SPECIES = [
   { id: 'heart', name: '하트 구피', rarity: 'rare', bodyColor: '#ffccd5', tailColor: '#ff4d6d', pattern: 'heart' }
 ];
 
+const SHRIMP_COLORS = [
+  { id: 'red', name: '빨강', main: '#ef233c', dark: '#b5179e', light: '#ff758f' },
+  { id: 'orange', name: '주황', main: '#f77f00', dark: '#d62828', light: '#fcbf49' },
+  { id: 'yellow', name: '노랑', main: '#ffd166', dark: '#e09f3e', light: '#fff3b0' },
+  { id: 'blue', name: '파랑', main: '#3a86ff', dark: '#1d3557', light: '#90e0ef' },
+  { id: 'pink', name: '분홍', main: '#ff70a6', dark: '#c9184a', light: '#ffccd5' }
+];
+
 const SHOP_ITEMS = [
-  // 생물 및 영구 시설 (즉시 적용)
-  { id: 'cherry_shrimp', name: '체리새우', price: 40, category: 'creature', desc: '이끼가 중간 이상일 때 확률로 청소 (최대 5마리)' },
+  // 생물 및 영구 시설
+  { id: 'cherry_shrimp', name: '체리새우', price: 40, category: 'creature', desc: '랜덤 5색! 이끼 중간 이상 시 확률 청소 (최대 5마리)' },
   { id: 'baby_box', name: '새끼장', price: 100, category: 'facility', desc: '새끼 구피 보호 및 성체 진입 차단 (영구)' },
   // 소모품 (구매 시 인벤토리 보관)
   { id: 'shrimp_food', name: '새우 밥', price: 10, category: 'supply', desc: '새우 1~5마리 기준 하루 1개 급여 필요' },
