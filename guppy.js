@@ -1,10 +1,12 @@
+const BABY_BOX_RECT = { w: 68, h: 48 };
+
 class Guppy {
   constructor(speciesId, isBaby = false, canvasWidth = 240, canvasHeight = 260) {
     this.species = GUPPY_SPECIES.find(s => s.id === speciesId) || GUPPY_SPECIES[0];
     this.isBaby = isBaby;
     this.ageDays = isBaby ? 0 : 2;
     this.x = Math.random() * (canvasWidth - 60) + 30;
-    this.y = Math.random() * (canvasHeight - 60) + 30;
+    this.y = Math.random() * (canvasHeight - 80) + 55;
     this.vx = (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.4);
     this.vy = (Math.random() - 0.5) * 0.3;
     this.dir = this.vx >= 0 ? 1 : -1;
@@ -28,13 +30,39 @@ class Guppy {
     this.swimTimer += 0.15 * speedMultiplier;
     if (this.eatAnimTimer > 0) this.eatAnimTimer -= speedMultiplier;
 
+    const boxX = canvasWidth - BABY_BOX_RECT.w - 6;
+    const boxY = 6;
+    const boxW = BABY_BOX_RECT.w;
+    const boxH = BABY_BOX_RECT.h;
+
     if (this.isBaby && hasBabyBox) {
-      const boxX = canvasWidth - 68;
-      const boxY = 8;
-      const boxW = 60;
-      const boxH = 42;
+      let targetBabyFood = null;
+      let minDist = Infinity;
+      if (foods && foods.length > 0) {
+        for (const f of foods) {
+          if (f.eaten || f.targetType !== 'baby') continue;
+          const dist = Math.hypot(f.x - this.x, f.y - this.y);
+          if (dist < minDist) {
+            minDist = dist;
+            targetBabyFood = f;
+          }
+        }
+      }
+
+      if (targetBabyFood) {
+        const angle = Math.atan2(targetBabyFood.y - this.y, targetBabyFood.x - this.x);
+        this.vx = Math.cos(angle) * 0.9;
+        this.vy = Math.sin(angle) * 0.9;
+        if (minDist < 8) {
+          targetBabyFood.eaten = true;
+          this.eatAnimTimer = 12;
+        }
+      } else {
+        this.vy += Math.sin(this.swimTimer) * 0.04;
+      }
+
       this.x += this.vx * 0.6 * speedMultiplier;
-      this.y += (this.vy + Math.sin(this.swimTimer) * 0.1) * speedMultiplier;
+      this.y += this.vy * 0.6 * speedMultiplier;
 
       if (this.x < boxX + 8) { this.x = boxX + 8; this.vx = Math.abs(this.vx); }
       if (this.x > boxX + boxW - 8) { this.x = boxX + boxW - 8; this.vx = -Math.abs(this.vx); }
@@ -44,11 +72,12 @@ class Guppy {
       return;
     }
 
+    const myTargetType = this.isBaby ? 'baby' : 'adult';
     let targetFood = null;
     let minDist = Infinity;
     if (foods && foods.length > 0) {
       for (const f of foods) {
-        if (f.eaten) continue;
+        if (f.eaten || f.targetType !== myTargetType) continue;
         const dist = Math.hypot(f.x - this.x, f.y - this.y);
         if (dist < minDist) {
           minDist = dist;
@@ -76,6 +105,23 @@ class Guppy {
       if (Math.random() < 0.005 * speedMultiplier) {
         this.vx = (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.4);
         this.vy = (Math.random() - 0.5) * 0.3;
+      }
+    }
+    // 성체 구피가 새끼장 영역과 겹치지 않도록 밀어내기
+    if (!this.isBaby && hasBabyBox) {
+      const pad = 16;
+      const left = boxX - pad;
+      const bottom = boxY + boxH + pad;
+      if (this.x > left && this.y < bottom) {
+        const overlapX = this.x - left;
+        const overlapY = bottom - this.y;
+        if (overlapX < overlapY) {
+          this.x = left;
+          this.vx = -Math.abs(this.vx);
+        } else {
+          this.y = bottom;
+          this.vy = Math.abs(this.vy);
+        }
       }
     }
 
@@ -114,6 +160,64 @@ class Guppy {
       ctx.fillRect(hx + 1, hy + 4, 4, 2);
       ctx.fillRect(hx + 2, hy + 6, 2, 1);
     }
+  }
+}
+
+class CherryShrimp {
+  constructor(canvasWidth = 240, canvasHeight = 260) {
+    this.x = 20 + Math.random() * (canvasWidth - 40);
+    this.y = canvasHeight - 17;
+    this.vx = (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.15);
+    this.dir = this.vx >= 0 ? 1 : -1;
+    this.legTimer = Math.random() * 50;
+  }
+
+  update(canvasWidth, canvasHeight, speedMultiplier) {
+    this.y = canvasHeight - 17;
+    if (speedMultiplier === 0) return;
+
+    this.legTimer += 0.25 * speedMultiplier;
+    this.x += this.vx * speedMultiplier;
+
+    if (Math.random() < 0.008 * speedMultiplier) {
+      this.vx = (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.15);
+    }
+
+    if (this.x < 14) { this.x = 14; this.vx = Math.abs(this.vx); }
+    if (this.x > canvasWidth - 14) { this.x = canvasWidth - 14; this.vx = -Math.abs(this.vx); }
+    this.dir = this.vx >= 0 ? 1 : -1;
+  }
+
+  draw(ctx) {
+    ctx.save();
+    ctx.translate(Math.round(this.x), Math.round(this.y));
+    ctx.scale(this.dir, 1);
+
+    const step = Math.sin(this.legTimer) > 0 ? 1 : 0;
+    // 꼬리
+    ctx.fillStyle = '#d90429';
+    ctx.fillRect(-7, -2, 2, 3);
+    // 몸통
+    ctx.fillStyle = '#ef233c';
+    ctx.fillRect(-5, -3, 7, 3);
+    ctx.fillStyle = '#ff758f';
+    ctx.fillRect(-3, -3, 3, 1);
+    // 머리 및 더듬이
+    ctx.fillStyle = '#d90429';
+    ctx.fillRect(2, -2, 3, 2);
+    ctx.fillStyle = '#ffccd5';
+    ctx.fillRect(5, -3, 3, 1);
+    ctx.fillRect(5, -1, 2, 1);
+    // 눈
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(3, -2, 1, 1);
+    // 다리
+    ctx.fillStyle = '#ffb3c1';
+    ctx.fillRect(-3 + step, 0, 1, 2);
+    ctx.fillRect(0 - step, 0, 1, 2);
+    ctx.fillRect(2 + step, 0, 1, 2);
+
+    ctx.restore();
   }
 }
 
