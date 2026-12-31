@@ -48,6 +48,177 @@ function renderDexModal() {
   });
 }
 
+document.getElementById('btn-inv').addEventListener('click', () => {
+  sound.playPop();
+  state.prevSpeedBeforeModal = state.speed;
+  state.speed = 0;
+  renderInventoryModal();
+  document.getElementById('inv-modal').classList.remove('hidden');
+});
+
+document.getElementById('btn-close-inv').addEventListener('click', () => {
+  sound.playPop();
+  document.getElementById('inv-modal').classList.add('hidden');
+  state.speed = state.prevSpeedBeforeModal ?? 1;
+  document.getElementById('btn-pause').textContent = state.speed === 0 ? '재생' : '정지';
+  updateUI();
+});
+
+function renderInventoryModal() {
+  const list = document.getElementById('inv-list');
+  list.innerHTML = '';
+
+  const categories = [
+    { key: 'supply', title: '소모품 (터치하여 즉시 사용)' },
+    { key: 'decor', title: `보유 장식품 (배치 ${state.equippedDecors.length}/2개)` },
+    { key: 'substrate', title: `보유 바닥재 (배치 ${state.equippedSubstrate ? 1 : 0}/1개)` }
+  ];
+
+  let hasAny = false;
+
+  categories.forEach(cat => {
+    const ownedItems = SHOP_ITEMS.filter(item => {
+      if (item.category !== cat.key) return false;
+      const count = state.inventory[item.id] || 0;
+      const isEquipped =
+        state.equippedDecors.includes(item.id) ||
+        state.equippedSubstrate === item.id;
+      return count > 0 || isEquipped;
+    });
+
+    if (ownedItems.length === 0) return;
+    hasAny = true;
+
+    const header = document.createElement('div');
+    header.className = 'shop-cat';
+    header.textContent = cat.title;
+    list.appendChild(header);
+    ownedItems.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'shop-item';
+      const count = state.inventory[item.id] || 0;
+
+      if (cat.key === 'supply') {
+        const descHtml = item.desc ? `<br><small>${item.desc}</small>` : '';
+        row.innerHTML = `<div><strong>${item.name}</strong> (${count}개)${descHtml}</div>`;
+
+        const btn = document.createElement('button');
+        btn.className = 'pixel-btn primary';
+        btn.style.width = 'auto';
+
+        const disabled =
+          (item.id === 'shrimp_food' && (state.shrimps.length === 0 || state.shrimpFedToday || state.minutes >= DAY_END_MIN)) ||
+          (item.id === 'multi_birth_tonic' && state.hasMultiTonic) ||
+          (item.id === 'anti_parasite' && !state.hasParasite) ||
+          (item.id === 'anti_moss' && state.mossLevel === 0);
+
+        btn.textContent = disabled ? '사용불가' : '사용하기';
+        btn.disabled = disabled;
+        btn.onclick = () => useInventoryItem(item);
+        row.appendChild(btn);
+      } else if (cat.key === 'decor') {
+        const isEquipped = state.equippedDecors.includes(item.id);
+        row.innerHTML = `<div><strong>${item.name}</strong> <small>(점수 +${item.score})</small></div>`;
+
+        const btn = document.createElement('button');
+        btn.className = isEquipped ? 'pixel-btn' : 'pixel-btn dex';
+        btn.textContent = isEquipped ? '배치해제' : '배치하기';
+        btn.onclick = () => toggleDecorEquip(item);
+        row.appendChild(btn);
+      } else if (cat.key === 'substrate') {
+        const isEquipped = state.equippedSubstrate === item.id;
+        row.innerHTML = `<div><strong>${item.name}</strong> <small>(점수 +${item.score})</small></div>`;
+
+        const btn = document.createElement('button');
+        btn.className = isEquipped ? 'pixel-btn' : 'pixel-btn dex';
+        btn.textContent = isEquipped ? '해제하기' : '깔기';
+        btn.onclick = () => toggleSubstrateEquip(item);
+        row.appendChild(btn);
+      }
+
+      list.appendChild(row);
+    });
+  });
+
+  if (!hasAny) {
+    list.innerHTML = '<div class="shop-item">가방이 비어 있습니다. 상점에서 아이템을 구매해 보세요!</div>';
+  }
+}
+
+function useInventoryItem(item) {
+  if ((state.inventory[item.id] || 0) <= 0) return;
+
+  if (item.id === 'shrimp_food') {
+    if (state.shrimps.length === 0 || state.shrimpFedToday || state.minutes >= DAY_END_MIN) return;
+    sound.playFeed();
+    state.inventory[item.id] -= 1;
+    state.shrimpFedToday = true;
+    for (let i = 0; i < 4; i++) {
+      state.foods.push({
+        x: 20 + Math.random() * (canvas.width - 40),
+        y: 12 + Math.random() * 10,
+        eaten: false,
+        targetType: 'shrimp'
+      });
+    }
+    setLog('새우 밥을 뿌렸습니다! (오늘 체리새우 급여 완료)');
+  } else if (item.id === 'multi_birth_tonic') {
+    if (state.hasMultiTonic) return;
+    sound.playChime();
+    state.inventory[item.id] -= 1;
+    state.hasMultiTonic = true;
+    setLog('다산 영양제를 사용했습니다! 내일 다산 확률이 상승합니다.');
+  } else if (item.id === 'anti_parasite') {
+    if (!state.hasParasite) return;
+    sound.playChime();
+    state.inventory[item.id] -= 1;
+    state.hasParasite = false;
+    syncParasiteVisuals();
+    setLog('기생충 제거제를 사용했습니다! 기생충이 사라졌습니다.');
+  } else if (item.id === 'anti_moss') {
+    if (state.mossLevel === 0) return;
+    sound.playChime();
+    state.inventory[item.id] -= 1;
+    state.mossLevel = 0;
+    setLog('이끼 제거제를 사용했습니다! 이끼가 사라졌습니다.');
+  }
+
+  saveGame();
+  updateUI();
+  renderInventoryModal();
+}
+
+function toggleDecorEquip(item) {
+  sound.playPop();
+  const idx = state.equippedDecors.indexOf(item.id);
+  if (idx !== -1) {
+    state.equippedDecors.splice(idx, 1);
+    setLog(`${item.name}을(를) 가방에 넣었습니다.`);
+  } else {
+    if (state.equippedDecors.length >= 2) {
+      state.equippedDecors.shift();
+    }
+    state.equippedDecors.push(item.id);
+    setLog(`${item.name}을(를) 어항에 배치했습니다.`);
+  }
+  saveGame();
+  updateUI();
+  renderInventoryModal();
+}
+
+function toggleSubstrateEquip(item) {
+  sound.playPop();
+  if (state.equippedSubstrate === item.id) {
+    state.equippedSubstrate = null;
+    setLog(`${item.name}을(를) 걷어냈습니다.`);
+  } else {
+    state.equippedSubstrate = item.id;
+    setLog(`${item.name}을(를) 바닥에 깔았습니다.`);
+  }
+  saveGame();
+  updateUI();
+  renderInventoryModal();
+}
 document.getElementById('btn-shop').addEventListener('click', () => {
   sound.playPop();
   state.prevSpeedBeforeModal = state.speed;
@@ -60,8 +231,7 @@ document.getElementById('btn-close-shop').addEventListener('click', () => {
   sound.playPop();
   document.getElementById('shop-modal').classList.add('hidden');
   state.speed = state.prevSpeedBeforeModal ?? 1;
-  const pauseBtn = document.getElementById('btn-pause');
-  pauseBtn.textContent = state.speed === 0 ? '재생' : '정지';
+  document.getElementById('btn-pause').textContent = state.speed === 0 ? '재생' : '정지';
   updateUI();
 });
 
@@ -99,10 +269,13 @@ function renderShopModal() {
     row.appendChild(btn);
     list.appendChild(row);
   });
+
   const categories = [
-    { key: 'supply', title: '필수품 (새끼장 외 일회용)' },
-    { key: 'decor', title: `장식품 (${state.equippedDecors.length}/2개)` },
-    { key: 'substrate', title: `바닥재 (${state.equippedSubstrate ? 1 : 0}/1개)` }
+    { key: 'creature', title: `생물 (체리새우 ${state.shrimps.length}/5마리)` },
+    { key: 'facility', title: '어항 시설 (영구)' },
+    { key: 'supply', title: '소모품 (구매 시 가방 보관)' },
+    { key: 'decor', title: '장식품 (구매 시 가방 보관)' },
+    { key: 'substrate', title: '바닥재 (구매 시 가방 보관)' }
   ];
 
   categories.forEach(cat => {
@@ -115,31 +288,27 @@ function renderShopModal() {
       const row = document.createElement('div');
       row.className = 'shop-item';
 
-      const isEqDecor = state.equippedDecors.includes(item.id);
-      const isEqSub = state.equippedSubstrate === item.id;
-      const isBabyBox = item.id === 'baby_box' && state.hasBabyBox;
-      const isTreatUsed = item.id === 'special_treat' && state.hasSpecialTreat;
-      const isTonicUsed = item.id === 'multi_birth_tonic' && state.hasMultiTonic;
-      const isUnneededMeds =
-        (item.id === 'anti_parasite' && !state.hasParasite) ||
-        (item.id === 'anti_moss' && state.mossLevel === 0);
+      const ownedCount = state.inventory[item.id] || 0;
+      const isOwnedPermanent =
+        (item.id === 'baby_box' && state.hasBabyBox) ||
+        ((item.category === 'decor' || item.category === 'substrate') && ownedCount > 0);
+      const isMaxShrimp = item.id === 'cherry_shrimp' && state.shrimps.length >= 5;
 
       let btnLabel = `${item.price}G 구매`;
       let disabled = state.gold < item.price;
 
-      if (isBabyBox) {
+      if (isMaxShrimp) {
+        btnLabel = '최대보유';
+        disabled = true;
+      } else if (isOwnedPermanent) {
         btnLabel = '보유중';
-        disabled = true;
-      } else if (isTreatUsed || isTonicUsed || isEqDecor || isEqSub) {
-        btnLabel = '적용중';
-        disabled = true;
-      } else if (isUnneededMeds) {
-        btnLabel = '필요없음';
         disabled = true;
       }
 
+      const countTag = item.category === 'supply' && ownedCount > 0 ? ` [보유:${ownedCount}]` : '';
+      const scoreTag = item.score ? ` (점수 +${item.score})` : '';
       const descHtml = item.desc ? `<br><small>${item.desc}</small>` : '';
-      row.innerHTML = `<div><strong>${item.name}</strong>${descHtml}</div>`;
+      row.innerHTML = `<div><strong>${item.name}</strong>${scoreTag}${countTag}${descHtml}</div>`;
 
       const btn = document.createElement('button');
       btn.className = 'pixel-btn shop';
@@ -170,58 +339,26 @@ function sellGuppy(speciesId, price, name) {
 function buyItem(item) {
   if (state.gold < item.price) return;
 
-  if (item.category === 'supply') {
-    if (item.id === 'special_treat') {
-      if (state.hasSpecialTreat) return;
-      sound.playFeed();
-      state.gold -= item.price;
-      state.hasSpecialTreat = true;
-      for (let i = 0; i < 12; i++) {
-        state.foods.push({
-          x: 20 + Math.random() * (canvas.width - 40),
-          y: 10 + Math.random() * 20,
-          eaten: false,
-          isTreat: true
-        });
-      }
-      setLog('특별 간식을 급여했습니다! 내일 희귀종 확률이 크게 오릅니다!');
-    } else if (item.id === 'multi_birth_tonic') {
-      if (state.hasMultiTonic) return;
-      sound.playChime();
-      state.gold -= item.price;
-      state.hasMultiTonic = true;
-      setLog('다산 영양제를 투여했습니다! 내일 여러 마리의 새끼가 태어날 확률이 높아집니다!');
-    } else if (item.id === 'baby_box') {
-      if (state.hasBabyBox) return;
-      sound.playCoin();
-      state.gold -= item.price;
-      state.hasBabyBox = true;
-      setLog('새끼장을 구매했습니다! 새끼 구피가 보호됩니다.');
-    } else if (item.id === 'anti_parasite') {
-      sound.playCoin();
-      state.gold -= item.price;
-      state.hasParasite = false;
-      syncParasiteVisuals();
-      setLog('기생충 제거제를 사용했습니다.');
-    } else if (item.id === 'anti_moss') {
-      sound.playCoin();
-      state.gold -= item.price;
-      state.mossLevel = 0;
-      setLog('이끼 제거제를 사용했습니다.');
-    }
-  } else if (item.category === 'decor') {
+  if (item.id === 'cherry_shrimp') {
+    if (state.shrimps.length >= 5) return;
     sound.playCoin();
     state.gold -= item.price;
-    if (state.equippedDecors.length >= 2) {
-      state.equippedDecors.shift();
-    }
-    state.equippedDecors.push(item.id);
-    setLog(`${item.name}을(를) 어항에 배치했습니다.`);
-  } else if (item.category === 'substrate') {
+    state.shrimps.push(new CherryShrimp(canvas.width, canvas.height));
+    setLog(`체리새우 입양 완료! (현재 ${state.shrimps.length}/5마리)`);
+  } else if (item.id === 'baby_box') {
+    if (state.hasBabyBox) return;
     sound.playCoin();
     state.gold -= item.price;
-    state.equippedSubstrate = item.id;
-    setLog(`${item.name}을(를) 바닥에 깔았습니다.`);
+    state.hasBabyBox = true;
+    setLog('새끼장을 설치했습니다! 새끼 보호 및 성체 진입이 차단됩니다.');
+  } else {
+    if ((item.category === 'decor' || item.category === 'substrate') && (state.inventory[item.id] || 0) > 0) {
+      return;
+    }
+    sound.playCoin();
+    state.gold -= item.price;
+    state.inventory[item.id] = (state.inventory[item.id] || 0) + 1;
+    setLog(`${item.name} 구매 완료! [가방]에서 확인하세요.`);
   }
 
   saveGame();
@@ -237,36 +374,37 @@ function updateUI() {
 
   const adults = state.guppies.filter(g => !g.isBaby).length;
   const babies = state.guppies.filter(g => g.isBaby).length;
-  document.getElementById('stat-count').textContent = `성체:${adults} 새끼:${babies}`;
+  document.getElementById('stat-count').textContent = `성체:${adults} 새끼:${babies} 새우:${state.shrimps.length}`;
   document.getElementById('stat-gold').textContent = `${state.gold}G`;
   document.getElementById('stat-water').textContent = `수질:${WATER_LEVELS[state.waterLevel]}`;
   document.getElementById('stat-moss').textContent = `이끼:${MOSS_LEVELS[state.mossLevel]}`;
 
   const perFish = state.mossLevel === 1 ? 2 : 3;
-  const recommendedFood = state.guppies.length * perFish;
-  const foodBadge = document.getElementById('stat-food');
-  if (foodBadge) {
-    foodBadge.textContent = `사료:${state.foodGivenToday}/${recommendedFood}`;
-    foodBadge.classList.toggle('warn', state.foodGivenToday > recommendedFood + state.guppies.length);
-    foodBadge.classList.toggle('gold', state.foodGivenToday >= recommendedFood && state.foodGivenToday <= recommendedFood + state.guppies.length);
-  }
+  const recAdult = adults * perFish;
+  const recBaby = babies * 2;
+
+  const adultBadge = document.getElementById('stat-food-adult');
+  adultBadge.textContent = `성체밥:${state.adultFoodToday}/${recAdult}`;
+  adultBadge.classList.toggle('warn', state.adultFoodToday > recAdult + adults);
+  adultBadge.classList.toggle('gold', recAdult > 0 && state.adultFoodToday >= recAdult && state.adultFoodToday <= recAdult + adults);
+
+  const babyBadge = document.getElementById('stat-food-baby');
+  babyBadge.classList.toggle('hidden', babies === 0);
+  babyBadge.textContent = `새끼밥:${state.babyFoodToday}/${recBaby}`;
+  babyBadge.classList.toggle('warn', state.babyFoodToday > recBaby + babies);
+  babyBadge.classList.toggle('gold', babies > 0 && state.babyFoodToday >= recBaby && state.babyFoodToday <= recBaby + babies);
+
+  const shrimpBadge = document.getElementById('stat-food-shrimp');
+  shrimpBadge.classList.toggle('hidden', state.shrimps.length === 0);
+  shrimpBadge.textContent = `새우밥:${state.shrimpFedToday ? 1 : 0}/1`;
+  shrimpBadge.classList.toggle('gold', state.shrimpFedToday);
 
   const rank = getCurrentRank();
-  const repBadge = document.getElementById('stat-rep');
-  if (repBadge) {
-    repBadge.textContent = `★Lv.${rank.level} (${state.reputation})`;
-  }
-
-  const orderBtn = document.getElementById('btn-order');
-  if (orderBtn) {
-    orderBtn.innerHTML = `주문서 <small>(${state.orders.length}/3)</small>`;
-  }
-
-  const dexBtn = document.getElementById('btn-dex');
-  dexBtn.innerHTML = `도감 <small>(${state.unlockedDex.size}/14)</small>`;
+  document.getElementById('stat-rep').textContent = `★Lv.${rank.level} (${state.reputation})`;
+  document.getElementById('btn-order').innerHTML = `주문서 <small>(${state.orders.length}/3)</small>`;
+  document.getElementById('btn-dex').innerHTML = `도감 <small>(${state.unlockedDex.size}/14)</small>`;
 
   document.getElementById('stat-babybox').classList.toggle('hidden', !state.hasBabyBox);
-  document.getElementById('stat-treat').classList.toggle('hidden', !state.hasSpecialTreat);
   document.getElementById('stat-parasite').classList.toggle('hidden', !state.hasParasite);
   document.getElementById('stat-overcrowd').classList.toggle('hidden', state.guppies.length <= 30);
 
@@ -274,5 +412,6 @@ function updateUI() {
   document.getElementById('btn-water').disabled = disableClean;
   document.getElementById('btn-wall').disabled = disableClean;
   document.getElementById('btn-clean-all').disabled = disableClean;
-  document.getElementById('btn-feed').disabled = state.isCleaning || state.minutes >= DAY_END_MIN;
+  document.getElementById('btn-feed-adult').disabled = state.isCleaning || state.minutes >= DAY_END_MIN || adults === 0;
+  document.getElementById('btn-feed-baby').disabled = state.isCleaning || state.minutes >= DAY_END_MIN || babies === 0;
 }
