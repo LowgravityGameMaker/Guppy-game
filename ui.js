@@ -1,7 +1,5 @@
 document.getElementById('btn-dex').addEventListener('click', () => {
   sound.playPop();
-  state.prevSpeedBeforeModal = state.speed;
-  state.speed = 0;
   renderDexModal();
   document.getElementById('dex-modal').classList.remove('hidden');
 });
@@ -9,8 +7,6 @@ document.getElementById('btn-dex').addEventListener('click', () => {
 document.getElementById('btn-close-dex').addEventListener('click', () => {
   sound.playPop();
   document.getElementById('dex-modal').classList.add('hidden');
-  state.speed = state.prevSpeedBeforeModal ?? 1;
-  document.getElementById('btn-pause').textContent = state.speed === 0 ? '재생' : '정지';
   updateUI();
 });
 
@@ -50,8 +46,6 @@ function renderDexModal() {
 
 document.getElementById('btn-inv').addEventListener('click', () => {
   sound.playPop();
-  state.prevSpeedBeforeModal = state.speed;
-  state.speed = 0;
   renderInventoryModal();
   document.getElementById('inv-modal').classList.remove('hidden');
 });
@@ -59,8 +53,6 @@ document.getElementById('btn-inv').addEventListener('click', () => {
 document.getElementById('btn-close-inv').addEventListener('click', () => {
   sound.playPop();
   document.getElementById('inv-modal').classList.add('hidden');
-  state.speed = state.prevSpeedBeforeModal ?? 1;
-  document.getElementById('btn-pause').textContent = state.speed === 0 ? '재생' : '정지';
   updateUI();
 });
 
@@ -107,7 +99,6 @@ function renderInventoryModal() {
         btn.style.width = 'auto';
 
         const disabled =
-          (item.id === 'shrimp_food' && (state.shrimps.length === 0 || state.shrimpFedToday || state.minutes >= DAY_END_MIN)) ||
           (item.id === 'multi_birth_tonic' && state.hasMultiTonic) ||
           (item.id === 'anti_parasite' && !state.hasParasite) ||
           (item.id === 'anti_moss' && state.mossLevel === 0);
@@ -148,21 +139,7 @@ function renderInventoryModal() {
 function useInventoryItem(item) {
   if ((state.inventory[item.id] || 0) <= 0) return;
 
-  if (item.id === 'shrimp_food') {
-    if (state.shrimps.length === 0 || state.shrimpFedToday || state.minutes >= DAY_END_MIN) return;
-    sound.playFeed();
-    state.inventory[item.id] -= 1;
-    state.shrimpFedToday = true;
-    for (let i = 0; i < 4; i++) {
-      state.foods.push({
-        x: 20 + Math.random() * (canvas.width - 40),
-        y: 12 + Math.random() * 10,
-        eaten: false,
-        targetType: 'shrimp'
-      });
-    }
-    setLog('새우 밥을 뿌렸습니다! (오늘 체리새우 급여 완료)');
-  } else if (item.id === 'multi_birth_tonic') {
+  if (item.id === 'multi_birth_tonic') {
     if (state.hasMultiTonic) return;
     sound.playChime();
     state.inventory[item.id] -= 1;
@@ -221,8 +198,6 @@ function toggleSubstrateEquip(item) {
 }
 document.getElementById('btn-shop').addEventListener('click', () => {
   sound.playPop();
-  state.prevSpeedBeforeModal = state.speed;
-  state.speed = 0;
   renderShopModal();
   document.getElementById('shop-modal').classList.remove('hidden');
 });
@@ -230,8 +205,6 @@ document.getElementById('btn-shop').addEventListener('click', () => {
 document.getElementById('btn-close-shop').addEventListener('click', () => {
   sound.playPop();
   document.getElementById('shop-modal').classList.add('hidden');
-  state.speed = state.prevSpeedBeforeModal ?? 1;
-  document.getElementById('btn-pause').textContent = state.speed === 0 ? '재생' : '정지';
   updateUI();
 });
 
@@ -343,8 +316,9 @@ function buyItem(item) {
     if (state.shrimps.length >= 5) return;
     sound.playCoin();
     state.gold -= item.price;
-    state.shrimps.push(new CherryShrimp(canvas.width, canvas.height));
-    setLog(`체리새우 입양 완료! (현재 ${state.shrimps.length}/5마리)`);
+    const newShrimp = new CherryShrimp(canvas.width, canvas.height);
+    state.shrimps.push(newShrimp);
+    setLog(`${newShrimp.color.name} 체리새우 입양! (현재 ${state.shrimps.length}/5마리)`);
   } else if (item.id === 'baby_box') {
     if (state.hasBabyBox) return;
     sound.playCoin();
@@ -411,7 +385,7 @@ function updateUI() {
   const disableClean = state.cleanedToday || state.isCleaning;
   document.getElementById('btn-water').disabled = disableClean;
   document.getElementById('btn-wall').disabled = disableClean;
-  document.getElementById('btn-clean-all').disabled = disableClean;
+  document.getElementById('btn-feed-shrimp').disabled = state.isCleaning || state.minutes >= DAY_END_MIN || state.shrimps.length === 0 || state.shrimpFedToday;
   document.getElementById('btn-feed-adult').disabled = state.isCleaning || state.minutes >= DAY_END_MIN || adults === 0;
   document.getElementById('btn-feed-baby').disabled = state.isCleaning || state.minutes >= DAY_END_MIN || babies === 0;
 }
